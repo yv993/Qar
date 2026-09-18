@@ -1,0 +1,5301 @@
+/* ==========================================================================
+   KAR — «Kar is Soft» · design tokens & section grammar
+   Scroll behaviour lives in GSAP; everything here must degrade to a clean,
+   fully-readable vertical page with NO JavaScript and under reduced motion.
+   ========================================================================== */
+
+:root {
+  /* palette — warm paper base, section themes own their backgrounds */
+  --paper: #faf7f1;
+  --ink: #121110;
+  --cream: #ede5d6;
+  --blue: #c7d5e8;
+  --coral: #e4574c;
+  --sky: #a2d2ff; /* the panel at ~53% of the page */
+  --slate: #979dac; /* the panel at ~62% */
+  --brown: #3e3126;
+  --teal: #1e9c8f;
+  --muted: #5f5a52; /* dark enough for AA on cream, not just paper */
+
+  --font-body: var(--font-sans), "Poppins", system-ui, sans-serif;
+  --font-display: var(--font-serif), "Playfair Display", Georgia, serif;
+
+  /* safe-area aware: landscape notch insets can exceed the clamp */
+  --gutter: max(clamp(20px, 4vw, 64px), env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+  --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 16px;
+  font-weight: 300;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+img {
+  max-width: 100%;
+  display: block;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* standfirst paragraphs — avoid one-word orphan last lines */
+.k-hero-sub,
+.k-projects-intro p,
+.k-outro p,
+.k-vnote p {
+  text-wrap: pretty;
+}
+
+/* ==========================================================================
+   Shared media primitive — the reference's exact image logic:
+   frame clip-wipe (--clip, timed on enter) + inner parallax (--tx/--ty,
+   scrubbed) + optional zoom (--sc). CSS vars are animated on the FRAME and
+   inherit to the img; frame-level drift/rotate is tweened on the frame element
+   separately (different node → no transform clash).
+   ========================================================================== */
+.k-media {
+  --clip: 0% 0% 0% 0%;
+  clip-path: inset(var(--clip));
+  overflow: hidden;
+}
+.k-media img {
+  /* overscanned so the inner parallax translate never exposes an edge */
+  transform: translate(var(--tx, 0%), var(--ty, 0%)) scale(var(--sc, 1.2));
+  transform-origin: center;
+  will-change: transform;
+}
+/* no-JS / reduced motion: no clip, no overscan drift — plain covered images */
+html:not(.js) .k-media,
+html:not(.js) .k-media img {
+  clip-path: none;
+  transform: none;
+}
+
+/* flipMedia — two stacked photos in one frame; the top layer wipes away on
+   transit (wireFlip animates --flipclip), handing the space to the one beneath. */
+.k-flip__l {
+  position: absolute;
+  inset: 0;
+}
+.k-flip__up {
+  clip-path: inset(var(--flipclip, 0% 0% 0% 0%));
+  z-index: 2;
+}
+/* no-JS: no wipe — the top photo simply covers the frame */
+html:not(.js) .k-flip__up {
+  clip-path: none;
+}
+/* no-JS finale: same static treatment as reduced motion */
+html:not(.js) .k-finale {
+  min-height: auto;
+}
+html:not(.js) .k-finale__stage {
+  position: static;
+  height: auto;
+  padding: clamp(20px, 5vh, 50px) 0;
+}
+html:not(.js) .k-procard {
+  position: static;
+  width: min(420px, 82vw);
+  margin: clamp(24px, 5vh, 46px) auto 0;
+}
+html:not(.js) .k-procard__frame {
+  clip-path: none;
+}
+
+/* heading clip-line reveal — per-line mask + lifted inner (built in JS) */
+.k-clipline {
+  display: block;
+  overflow: hidden;
+}
+.k-clipline__i {
+  display: block;
+}
+
+/* keyboard focus — teal ring works on every section theme */
+:where(a, button, [tabindex]):focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 3px;
+  border-radius: 6px;
+  /* paper halo under the ring — teal alone is invisible on coral (1.08:1) */
+  box-shadow: 0 0 0 7px var(--paper);
+}
+
+.k-skip {
+  position: fixed;
+  top: -60px;
+  left: 16px;
+  z-index: 300;
+  background: var(--ink);
+  color: var(--paper);
+  padding: 10px 16px;
+  border-radius: 8px;
+  font-size: 14px;
+  transition: top 200ms var(--ease);
+}
+.k-skip:focus {
+  top: 16px;
+}
+
+/* ==========================================================================
+   Fixed chrome — wordmark, menu pill, side nav, flipped mark, teal dot.
+   mix-blend-difference keeps white chrome legible over paper/ink/cream/blue;
+   coral is the one mid-luminance theme where the math fails (white → cyan at
+   1.27:1), so scroll windows flip each chrome edge to flat ink while the
+   coral panel travels beneath it (.k-flat-l / .k-flat-r, set in Projects).
+   ========================================================================== */
+
+.k-chrome {
+  pointer-events: none;
+}
+.k-chrome > * {
+  pointer-events: auto;
+}
+
+.k-wordmark {
+  position: fixed;
+  /* padding builds a ≥44px hit area; top/left shift so the glyph stays put */
+  top: max(18px, env(safe-area-inset-top, 0px));
+  left: calc(var(--gutter) - 12px);
+  z-index: 210; /* stays visible over the menu overlay (200) */
+  padding: 8px 12px;
+  /* the reference sets its wordmark at exactly the headline's size (53/53).
+     Ours is fixed site-wide chrome rather than part of the intro panel, so it
+     goes to ~1:1.5 instead of 1:1 — enough to stop it reading as a stray label
+     under the headline, without disturbing the difference-blend contrast work
+     on the coral and ink panels. It was 1:4. */
+  font-size: clamp(24px, 2.9vw, 38px);
+  font-weight: 400;
+  letter-spacing: 0.14em;
+  color: #fff;
+  mix-blend-mode: difference;
+}
+
+.k-menu-btn {
+  position: fixed;
+  top: max(24px, env(safe-area-inset-top, 0px));
+  right: var(--gutter);
+  z-index: 220;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 88px;
+  min-height: 44px;
+  padding: 10px 24px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--paper);
+  /* an ink ring that is invisible on the ink pill and appears the moment the
+     pill inverts to paper — otherwise a paper pill over a paper page has no
+     edge at all. inset box-shadow, so nothing shifts. */
+  box-shadow: inset 0 0 0 1px var(--ink);
+  font-family: var(--font-display);
+  font-size: 15px;
+  cursor: pointer;
+  transition:
+    transform 240ms var(--ease),
+    background 320ms var(--ease),
+    color 320ms var(--ease);
+}
+/* THE ROLL — the label flips bottom-to-top on hover. Two stacked copies in a
+   box that clips to one line: `a` (visible, paper) rises out the top while
+   `b` (parked one line below, ink) rises in behind it, and the pill's ground
+   inverts underneath — same text, opposite colours, one continuous motion. */
+.k-menu-btn .k-roll {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  line-height: 1.2;
+}
+.k-menu-btn .k-roll__a,
+.k-menu-btn .k-roll__b {
+  display: block;
+  transition: transform 420ms var(--ease);
+}
+.k-menu-btn .k-roll__b {
+  position: absolute;
+  inset: 0;
+  transform: translateY(105%);
+  color: var(--ink);
+}
+.k-menu-btn:hover,
+.k-menu-btn:focus-visible {
+  background: var(--paper);
+  transform: scale(1.05);
+}
+.k-menu-btn:hover .k-roll__a,
+.k-menu-btn:focus-visible .k-roll__a {
+  transform: translateY(-105%);
+}
+.k-menu-btn:hover .k-roll__b,
+.k-menu-btn:focus-visible .k-roll__b {
+  transform: translateY(0);
+}
+/* reduced motion: no roll and no inversion — a colour flip under a static
+   label would leave paper text on a paper pill */
+@media (prefers-reduced-motion: reduce) {
+  .k-menu-btn,
+  .k-menu-btn .k-roll__a,
+  .k-menu-btn .k-roll__b {
+    transition: none;
+  }
+  .k-menu-btn .k-roll__b {
+    visibility: hidden;
+  }
+  .k-menu-btn:hover,
+  .k-menu-btn:focus-visible {
+    background: var(--ink);
+    transform: none;
+  }
+  .k-menu-btn:hover .k-roll__a,
+  .k-menu-btn:focus-visible .k-roll__a {
+    transform: none;
+  }
+}
+
+/* Rotated section rail — right edge, desktop only.
+   Measured off the reference's own rail (CDP, 1440×900): container is a plain
+   horizontal flex ROW, `writing-mode: horizontal-tb`, rotated -90deg
+   (matrix(0,-1,1,0,0,0)) and anchored to the TOP right — top 7.5px, right
+   24.75px, gap 18px; links 13px/400, letter-spacing NORMAL, pure black at
+   full opacity. So its words read BOTTOM-TO-TOP.
+   Ours did the same job the other way up: `writing-mode: vertical-rl` with no
+   rotation reads TOP-TO-BOTTOM, and it sat vertically centred, letter-spaced
+   0.22em at 0.75 opacity. Same parts, opposite composition. */
+.k-rail {
+  position: fixed;
+  /* the reference's rail owns the top-right corner outright; ours has to clear
+     the Menu pill (top 24px, 44px tall), which the reference does not have.
+     Top-anchored is the point — 92px keeps 24px of air under the pill. */
+  top: calc(max(24px, env(safe-area-inset-top, 0px)) + 68px);
+  right: max(22px, env(safe-area-inset-right, 0px));
+  z-index: 120;
+  color: #fff;
+  mix-blend-mode: difference;
+}
+.k-rail__in {
+  display: flex;
+  /* `row`, NOT `column`. Under writing-mode: vertical-rl the flex axes rotate
+     with the writing mode: `row` runs along the INLINE axis (vertical here) and
+     `column` runs along the BLOCK axis (horizontal). The old rule paired
+     vertical-rl with `column`, which is why the rail rendered as a 241×76
+     horizontal strip of rotated words instead of the reference's 17×265
+     vertical stack. Plain `row` (not -reverse): rotate(180deg) already flips
+     the painted order, and that flip is what puts Contact at the TOP, which is
+     where the reference puts its CONTACTO. */
+  flex-direction: row;
+  align-items: center;
+  gap: 18px;
+  /* vertical-rl + rotate(180deg) is bottom-to-top Latin text. `sideways-lr`
+     expresses it with no transform at all, but its support is still uneven,
+     and this pair is exact everywhere. */
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+}
+/* the #contact entry is a <button>, and it had NO rail styling at all — it was
+   falling through to default button chrome and rendering as a filled pill
+   beside three letter-spaced links. It is one of the four, so it is styled as
+   one of the four. */
+.k-rail a,
+.k-rail button {
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  /* `font: inherit` picks up the body's 300; the reference's rail is 400, like
+     every other element on its page */
+  font-weight: 400;
+  letter-spacing: normal;
+  text-transform: uppercase;
+  /* was 0.75 — which measured only ~3.8:1 over the coral panel and needed a
+     .k-flat-r override to claw back. The reference is full-opacity; so is this
+     now, which clears AA on every panel without the special case. */
+  opacity: 1;
+  cursor: pointer;
+  transition: opacity 200ms var(--ease);
+  /* comfortable touch/click target despite the small type */
+  padding: 6px 13px;
+}
+.k-rail a:hover,
+.k-rail button:hover {
+  opacity: 0.6;
+}
+
+/* the brand sign-off: italic “is” + mirrored second word, pinned bottom-right */
+.k-flip-mark {
+  position: fixed;
+  right: var(--gutter);
+  bottom: calc(22px + env(safe-area-inset-bottom, 0px));
+  /* above the menu overlay (200): the brand marks stay on screen while the
+     menu is open, as they do on the reference's menu screen */
+  z-index: 210;
+  color: #fff;
+  mix-blend-mode: difference;
+  text-align: right;
+  line-height: 0.9;
+  pointer-events: none;
+}
+.k-flip-mark .is {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: clamp(26px, 3vw, 40px);
+  display: block;
+}
+.k-flip-mark .flip {
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: clamp(30px, 3.6vw, 48px);
+  letter-spacing: 0.04em;
+  display: block;
+  transform: rotate(180deg);
+}
+
+/* travelling accent dot — position is scrubbed by scroll (Chrome.tsx) */
+.k-dot {
+  position: fixed;
+  /* parked at the origin — JS moves it to the cursor with transforms and
+     fades it in, so it is never visible sitting in a corner */
+  left: 0;
+  top: 0;
+  z-index: 110;
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  background: var(--teal);
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform;
+}
+
+/* current-section label, left edge — updated by IntersectionObserver, so it
+   also works under reduced motion (a text swap is not motion) */
+.k-current {
+  position: fixed;
+  left: var(--gutter);
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 110;
+  font-family: var(--font-display);
+  font-size: 14px;
+  letter-spacing: 0.02em;
+  color: #fff;
+  mix-blend-mode: difference;
+  pointer-events: none;
+}
+@media (max-width: 860px) {
+  .k-current {
+    display: none;
+  }
+}
+
+/* flat-ink chrome windows for the coral transit (see banner comment above) */
+.k-wordmark,
+.k-rail,
+.k-flip-mark,
+.k-current {
+  transition: color 200ms var(--ease);
+}
+.k-flat-l .k-wordmark,
+.k-flat-l .k-current,
+.k-flat-r .k-rail,
+.k-flat-r .k-flip-mark {
+  mix-blend-mode: normal;
+  color: var(--ink);
+}
+/* 0.75-opacity ink on coral was only ~3.8:1. The base is full opacity now, so
+   this is belt-and-braces — it still matters for the hover state, and it has
+   to cover the contact <button> as well as the links. */
+.k-flat-r .k-rail a,
+.k-flat-r .k-rail button {
+  opacity: 1;
+}
+
+/* ==========================================================================
+   Menu overlay
+   ========================================================================== */
+
+.k-menu {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  padding-top: env(safe-area-inset-top, 0px);
+  background: var(--blue);
+  color: var(--ink);
+  opacity: 0;
+  visibility: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* The panel itself does NOT fade: opening puts every word, place, address
+     and control on screen at once. What moves is inside it — the names roll
+     in letter by letter and the preview opens from its left edge. */
+  transition: visibility 0s linear 0s;
+}
+.k-menu.is-open {
+  opacity: 1;
+  visibility: visible;
+}
+/* two-column menu: a live project preview on the left, the index on the
+   right, an invitation parked in the bottom-left corner */
+.k-menu__grid {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  grid-template-columns: 46fr 54fr;
+  /* both columns run the full height. The preview and the index share the
+     top line, and each column parks something on the bottom line — the four
+     sections on the left, the invitation on the right. That is the
+     reference's menu, measured at 1440×900: photo top-left (y154), PROYECTOS
+     top-right (y154), CONÓCENOS/CONTACTO bottom-left flush with the gutter,
+     the address bottom-right. Centred columns (the old `center`) put the
+     sections in the middle of nowhere. */
+  align-items: stretch;
+  gap: clamp(24px, 5vw, 80px);
+  padding: clamp(76px, 12vh, 120px) clamp(20px, 5vw, 80px) clamp(20px, 4vh, 48px);
+}
+.k-menu__left {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.k-menu__pv {
+  position: relative;
+  margin: 0;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  background: rgba(23, 23, 23, 0.06);
+  /* opens FROM ITS LEFT SIDE as the menu appears — the one piece of the panel
+     that arrives rather than being simply there */
+  clip-path: inset(0 0 0 0);
+  transition: clip-path 760ms var(--ease);
+}
+.k-menu:not(.is-open) .k-menu__pv {
+  clip-path: inset(0 100% 0 0);
+}
+.k-menu__pv img {
+  object-fit: cover;
+}
+.k-menu__pv figcaption {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 0 6%;
+  font-family: var(--font-display);
+  font-size: clamp(1.6rem, 3.6vw, 3.4rem);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-align: center;
+  color: #fff;
+  text-shadow: 0 2px 24px rgba(0, 0, 0, 0.45);
+}
+.k-menu__left .tag {
+  display: block;
+  margin-top: 18px;
+  font-size: 12.5px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.k-menu__right {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(10px, 1.6vh, 18px);
+}
+/* The four sections: big, stacked, one per line, at the FOOT of the left
+   column — where the reference keeps CONÓCENOS / CONTACTO. Its numbers
+   (CSSOM, 2026-09-12, rem = 15px): --titulo-l 2.25rem = 33.75px above 1024,
+   1.6rem = 24px to 1024, 1.4rem = 21px at 768 and below; the rows are
+   line-height 1.1 with NO gap; uppercase; letter-spacing normal; the same
+   sans as its titles at the one weight the site uses. clamp(21px, 2.34vw,
+   33.75px) lands on all three (33.7 at 1440, 24 at 1024, floor 21). It was
+   12.5px letter-spaced caps in a row at the top of the right column. */
+.k-menu__sections {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  margin-top: auto; /* the foot of the column, whatever the preview's height */
+  padding-top: clamp(22px, 4vh, 40px);
+  font-family: var(--font-body);
+  font-size: clamp(21px, 2.34vw, 33.75px);
+  font-weight: 400;
+  line-height: 1.1;
+  letter-spacing: normal;
+  text-transform: uppercase;
+  /* the entrance: the reference splits each word into characters that start
+     115% below a clipped row and rise into place one after another (its
+     SplitText markup and arming were read straight off the DOM). A slower,
+     wider roll than the index's 400/26 — this is bigger type and it is the
+     first thing that moves — and the words follow each other. */
+  --roll-dur: 640ms;
+  --roll-step: 28ms;
+  --roll-word: 110ms;
+}
+/* Contact is a <button>; it is one of the four and dresses like the three
+   links (it used to fall through to default button chrome). 4px of padding
+   lifts a 37px row to a 45px target, and the matching negative margin gives
+   the pitch back, so the stack stays as tight as the reference's. */
+.k-menu__sections a,
+.k-menu__sections button {
+  display: block;
+  margin: -4px 0;
+  padding: 4px 0.5em 4px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  /* `font: inherit` does not carry text-transform, and the UA sheet gives a
+     <button> `text-transform: none` — without this line CONTACT was the one
+     word in the stack in Title Case */
+  text-transform: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.k-menu__sections .nm {
+  display: block;
+  white-space: nowrap;
+}
+.k-menu__head {
+  display: flex;
+  align-items: baseline;
+  gap: 18px;
+  /* first thing in the column now (the sections used to sit above it): its
+     top is the preview's top, the reference's one shared line */
+  margin-top: 0;
+}
+.k-menu__head h2 {
+  margin: 0;
+  font-size: clamp(1.1rem, 2vw, 1.55rem);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.k-menu__head .seeall {
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.k-menu__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.k-menu__list a {
+  display: grid;
+  grid-template-columns: 2.4em 1fr auto;
+  align-items: baseline;
+  gap: clamp(8px, 1.4vw, 20px);
+  padding: clamp(5px, 1.1vh, 12px) 0;
+  transition: opacity 200ms var(--ease);
+}
+/* the per-letter roll below IS the hover state, so the row itself only
+   brightens its supporting text */
+.k-menu__list a:hover .n,
+.k-menu__list a:focus-visible .n,
+.k-menu__list a:hover .pl,
+.k-menu__list a:focus-visible .pl {
+  color: var(--ink);
+}
+.k-menu__list .n {
+  font-size: 13px;
+  color: var(--muted);
+}
+.k-menu__list .nm {
+  font-family: var(--font-display);
+  font-size: clamp(1.4rem, 3.2vw, 2.9rem);
+  line-height: 1.06;
+  text-transform: uppercase;
+  white-space: nowrap; /* letters are inline-blocks — never break mid-name */
+}
+/* Per-letter roll — ONE mechanism for every rolled word in the menu (the
+   project names and the four sections both wear .k-lw): each character is a
+   window with the visible glyph and an identical twin waiting below. On hover
+   the pair slides up together, so the letter flips to a fresh copy — delayed
+   by index, running first letter → last. */
+.k-lw .ch {
+  position: relative;
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: top;
+}
+.k-lw .ch .a,
+.k-lw .ch .b {
+  display: block;
+  transition: transform var(--roll-dur, 400ms) var(--ease);
+  transition-delay: calc(var(--i, 0) * var(--roll-step, 26ms));
+}
+.k-lw .ch .b {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translateY(105%);
+}
+/* …and the SAME pair does the opening reveal: while the menu is shut both
+   glyphs wait below their window, so on open each letter rolls up into place
+   first-to-last on the same per-index delay. One mechanism, two triggers —
+   and because :hover only ever applies while the menu is open, it still wins
+   the cascade afterwards. */
+.k-menu:not(.is-open) .k-lw .ch .a {
+  transform: translateY(105%);
+}
+.k-lw:hover .ch .a,
+.k-lw:focus-visible .ch .a {
+  transform: translateY(-105%);
+}
+.k-lw:hover .ch .b,
+.k-lw:focus-visible .ch .b {
+  transform: translateY(0);
+}
+/* The sections arrive one word after another, each word letter by letter —
+   the reference's CONÓCENOS is fully up before CONTACTO starts. The word
+   offset rides on --w (set inline, 0–3) and applies to the OPENING only:
+   hover and un-hover fall back to the plain per-letter delay, or a hover on
+   CONTACT would wait three words' worth before it moved. */
+.k-menu.is-open .k-menu__sections .k-lw:not(:hover):not(:focus-visible) .ch .a {
+  transition-delay: calc(var(--w, 0) * var(--roll-word, 0ms) + var(--i, 0) * var(--roll-step, 26ms));
+}
+.k-menu__list .pl {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: clamp(0.95rem, 1.5vw, 1.3rem);
+  color: var(--muted);
+  white-space: nowrap;
+}
+.k-menu__right .mail {
+  margin-top: clamp(8px, 2vh, 24px);
+  /* room under it for the invitation's dismiss button, which pokes 22px
+     above its card */
+  margin-bottom: 24px;
+  font-family: var(--font-display);
+  font-size: clamp(1rem, 1.8vw, 1.5rem);
+  transition: opacity 200ms var(--ease);
+}
+.k-menu__right .mail:hover {
+  opacity: 0.65;
+}
+
+/* the invitation sits at the FOOT of the right column now — it used to be
+   pinned absolute in the bottom-left corner, which is the sections' place */
+.k-menu__cta {
+  position: relative;
+  margin-top: auto;
+  align-self: flex-start;
+  display: grid;
+  gap: 14px;
+  justify-items: start;
+  padding: clamp(20px, 3vh, 34px) clamp(20px, 3vw, 44px);
+  background: var(--coral);
+  color: var(--ink);
+  font-size: 14px;
+}
+.k-menu__cta .k-pill {
+  border-color: var(--ink);
+}
+/* dismiss control, sitting on the card's top-right corner */
+.k-menu__ctax {
+  position: absolute;
+  top: -22px;
+  right: -22px;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  transition: transform 240ms var(--ease);
+}
+.k-menu__ctax:hover {
+  transform: scale(1.08);
+}
+
+/* ==========================================================================
+   Intro overlay — plays only with JS + full motion (CSS-gated)
+   ========================================================================== */
+
+.k-intro {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 400;
+  place-items: center;
+  background: var(--paper);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .js .k-intro {
+    display: grid;
+  }
+}
+.k-intro .lockup {
+  text-align: center;
+  line-height: 0.92;
+}
+.k-intro .w1 {
+  display: block;
+  font-family: var(--font-body);
+  font-weight: 400;
+  font-size: clamp(3.4rem, 10vw, 8rem);
+  letter-spacing: 0.1em;
+  /* balances the trailing tracking space so KAR centres over SOFT */
+  text-indent: 0.1em;
+}
+.k-intro .is {
+  display: inline-block;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: clamp(2rem, 5.4vw, 4.4rem);
+  margin: 0.1em 0;
+}
+.k-intro .w2 {
+  display: block;
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: clamp(3.4rem, 10vw, 8rem);
+  transform: rotate(180deg);
+}
+
+/* ==========================================================================
+   Pinned horizontal pan (hero → collage → statement)
+   ========================================================================== */
+
+.k-pan {
+  position: relative;
+  overflow: hidden;
+  background: var(--paper);
+}
+.k-track {
+  display: flex;
+  align-items: stretch;
+  width: max-content;
+}
+.k-panel {
+  min-height: 100svh;
+  flex: 0 0 auto;
+}
+
+/* --- hero panel --- */
+.k-hero {
+  width: 100vw;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: clamp(90px, 14vh, 150px) var(--gutter) 60px;
+  /* ultrawide: centre the capped composition instead of stranding it left */
+  padding-inline: max(var(--gutter), calc((100vw - 1600px) / 2));
+}
+/* Type + composition measured off the reference's own intro panel at 1440×900
+   (CDP, 2026-09-09). Its numbers, and what they mean:
+     headline  53px · weight 400 · line-height 47.25px (0.891) · uppercase
+     wordmark  53px · weight 400  ← the SAME size as the headline
+     body      13px · line-height 1.33 · 236px measure
+     block 1 starts at 30.6vw · block 2 at 51.9vw (+21.3) · block 3 back to 30.6
+     the whole composition lives between x441 and x1004 of 1440 — 39% of the
+     width, with the rest deliberately empty.
+   The page uses FOUR type sizes (53/15/13/11) and ONE weight (400) throughout:
+   hierarchy is carried by size and position, never by weight. Ours was doing
+   the opposite — 8.4vw at weight 300, starting hard against the gutter, which
+   fills the panel and leaves no composition to read. */
+.k-hero-lines {
+  margin: 0;
+  /* the empty left column is the composition — without it the block is just a
+     wall of type. Floors at 0 so narrow screens keep the full measure. */
+  /* 20.5vw + the 58px gutter lands block 1 at 353px = 30.6% OF THE PANEL, which
+     is the reference's ratio. Measuring against the viewport instead put it
+     4vw off, because our intro panel is 80vw where theirs is 100vw. */
+  margin-left: clamp(0px, 20.5vw, 310px);
+  /* floor sized so "ARCHITECTURE" still fits a 320px viewport; the cap is the
+     reference's 3.7vw nudged up, because the English words are half again as
+     long as the Spanish ones ("ARCHITECTURE" 12 chars vs "ESPACIOS" 8) */
+  font-size: clamp(1.75rem, 4vw, 3.6rem);
+  font-weight: 400;
+  line-height: 0.9;
+  letter-spacing: -0.013em;
+  text-transform: uppercase;
+}
+.k-hero-lines .ln {
+  display: block;
+}
+/* left → right → left, not a staircase: the reference pushes only its middle
+   block out and brings the next one back to the first block's edge */
+.k-hero-lines .ln:nth-child(2) {
+  /* +17vw puts it at 51.9% of the panel — the reference's second-block
+     position. At 21vw it ended 108px from the panel edge (9.4% of air); the
+     reference leaves 30%, and that air is what makes the block read as placed
+     rather than as text that ran out of room. */
+  margin-left: clamp(24px, 17vw, 245px);
+}
+.k-hero-lines .ln:nth-child(3) {
+  margin-left: 0;
+}
+.k-hero-lines .accent {
+  display: block;
+  margin-left: clamp(32px, 10vw, 150px);
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.k-hero-sub {
+  max-width: 380px;
+  margin: clamp(28px, 5vh, 56px) 0 0 clamp(24px, 42vw, 720px);
+  font-size: 15.5px;
+  color: var(--muted);
+}
+
+/* --- collage panel --- */
+.k-collage {
+  position: relative;
+  width: 150vw;
+}
+.k-cimg {
+  position: absolute;
+  overflow: hidden;
+  border-radius: 2px;
+}
+.k-cimg img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.k-cimg.c1 { left: 4vw;  top: 8svh;  width: 34vw; height: 44svh; }
+.k-cimg.c2 { left: 30vw; top: 42svh; width: 26vw; height: 50svh; }
+.k-cimg.c3 { left: 62vw; top: 6svh;  width: 30vw; height: 38svh; }
+.k-cimg.c4 { left: 70vw; top: 52svh; width: 24vw; height: 40svh; }
+.k-cimg.c5 { left: 104vw; top: 18svh; width: 34vw; height: 58svh; }
+
+/* --- statement panel --- */
+.k-statement {
+  width: 100vw;
+  display: flex;
+  align-items: center;
+  padding: 0 var(--gutter);
+  /* ultrawide centring — see .k-hero */
+  padding-inline: max(var(--gutter), calc((100vw - 1600px) / 2));
+}
+.k-statement h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: clamp(2.6rem, 8vw, 7.2rem);
+  line-height: 1.04;
+  text-transform: uppercase;
+}
+.k-statement .ln {
+  display: block;
+}
+.k-statement .ln:nth-child(2) {
+  margin-left: clamp(40px, 12vw, 220px);
+}
+.k-statement .accent {
+  display: block;
+  font-style: italic;
+  font-weight: 400;
+  text-transform: none;
+  margin-left: clamp(70px, 22vw, 400px);
+}
+
+/* ==========================================================================
+   Dark manifesto — progressive line reveal
+   ========================================================================== */
+
+.k-manifesto {
+  background: var(--ink);
+  color: var(--paper);
+  padding: clamp(120px, 22vh, 240px) var(--gutter);
+}
+.k-manifesto-inner {
+  max-width: 1080px;
+  margin: 0 auto;
+}
+.k-mline {
+  display: block;
+  font-family: var(--font-display);
+  font-size: clamp(1.7rem, 3.6vw, 3.3rem);
+  line-height: 1.3;
+  margin: 0;
+  /* authored lines rewrap evenly instead of stranding a word */
+  text-wrap: balance;
+}
+/* dimmed start only when JS will brighten them */
+@media (prefers-reduced-motion: no-preference) {
+  .js .k-mline {
+    opacity: 0.16;
+  }
+}
+
+/* ==========================================================================
+   Values — cream band label + powder-blue giant sliding words
+   ========================================================================== */
+
+.k-values {
+  background: var(--blue);
+}
+.k-values-band {
+  display: flex;
+  justify-content: center;
+  background: var(--cream);
+  padding: clamp(60px, 10vh, 120px) 0;
+}
+.k-values-band .label {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font-family: var(--font-display);
+  font-size: clamp(2.6rem, 7vw, 6rem);
+  letter-spacing: 0.08em;
+  color: var(--ink);
+}
+.k-values-band .label .star {
+  font-family: var(--font-body);
+  font-weight: 300;
+}
+
+.k-value {
+  position: relative;
+  overflow: hidden;
+  padding: clamp(70px, 12vh, 140px) 0;
+  min-height: clamp(420px, 62svh, 700px);
+}
+.k-vword {
+  position: relative; /* explicit stacking so the photo weave alternates */
+  z-index: 1;
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: clamp(5rem, 19vw, 17rem);
+  line-height: 0.92;
+  color: var(--brown);
+  white-space: nowrap;
+  will-change: transform;
+  /* knockout: wherever a word crosses a photo it multiplies into it, so the
+     image's texture reads THROUGH the letterforms; over the flat blue field
+     it just deepens the brown a step. */
+  mix-blend-mode: multiply;
+}
+.k-value.dir-1 .k-vword {
+  margin-left: clamp(24px, 12vw, 240px);
+}
+.k-value.dir--1 .k-vword {
+  text-align: right;
+  margin-right: clamp(24px, 10vw, 200px);
+}
+.k-vnote {
+  position: relative;
+  z-index: 3; /* notes stay readable above any photo overlap */
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 18px;
+  max-width: 460px;
+  margin: clamp(26px, 5vh, 54px) var(--gutter) 0;
+  font-size: 15.5px; /* matches the standfirst size used site-wide */
+  color: #2c3442;
+}
+.k-value.dir--1 .k-vnote {
+  margin-left: auto;
+}
+.k-vnote .n {
+  font-family: var(--font-display);
+  font-size: 14px;
+}
+
+/* The layer weave: photos float INSIDE each value, intersecting the word's
+   travel path. Depths alternate — 01 word slides UNDER its photo, 02 word
+   passes OVER, 03 under again — so type and image interleave as they move. */
+.k-vimg {
+  position: absolute;
+  overflow: hidden;
+  border-radius: 2px;
+  z-index: 2;
+  margin: 0;
+}
+.k-value:nth-of-type(2) .k-vimg {
+  /* value 01 · STONE — portrait frame at the right, over the word */
+  top: 6%;
+  right: 9vw;
+  width: min(320px, 38vw);
+  height: min(430px, 58vw);
+}
+.k-value:nth-of-type(3) .k-vimg {
+  /* value 02 · LIGHT — frame left, UNDER the word (z below .k-vword) */
+  z-index: 0;
+  top: 12%;
+  left: 10vw;
+  width: min(360px, 42vw);
+  height: min(300px, 46vw);
+}
+.k-value:nth-of-type(4) .k-vimg {
+  /* value 03 · SILENCE — low centre-right, over the word again */
+  bottom: 4%;
+  right: 20vw;
+  width: min(300px, 36vw);
+  height: min(380px, 52vw);
+}
+.k-vimg img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* ==========================================================================
+   Projects — intro + pinned horizontal alternation (paper / coral / ink)
+   ========================================================================== */
+
+.k-projects-intro {
+  background: var(--paper);
+  padding: clamp(110px, 20vh, 220px) var(--gutter);
+  /* ultrawide centring — see .k-hero */
+  padding-inline: max(var(--gutter), calc((100vw - 1600px) / 2));
+}
+.k-projects-intro h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: clamp(2.6rem, 7.6vw, 6.8rem);
+  line-height: 1.04;
+  text-transform: uppercase;
+}
+.k-projects-intro .ln {
+  display: block;
+}
+.k-projects-intro .ln:nth-child(2) {
+  margin-left: clamp(30px, 9vw, 170px);
+}
+.k-projects-intro .accent {
+  display: block;
+  font-style: italic;
+  font-weight: 400;
+  text-transform: none;
+  margin-left: clamp(60px, 18vw, 340px);
+}
+.k-projects-intro p {
+  max-width: 420px;
+  margin: clamp(26px, 5vh, 50px) 0 0 auto;
+  font-size: 15.5px;
+  color: var(--muted);
+}
+/* small caption above the intro headline + the reference's ↗ sign-off glyph */
+.k-projects-intro .plabel {
+  display: block;
+  margin-bottom: clamp(28px, 6vh, 56px);
+  font-size: 13px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.k-projects-intro .arrow {
+  display: inline-block;
+  margin-top: clamp(28px, 5vh, 54px);
+  font-family: var(--font-display);
+  font-size: clamp(2.2rem, 4vw, 3.6rem);
+  line-height: 1;
+}
+
+/* Project panel = full-bleed photo on top, coloured meta band below (the
+   reference filmstrip grammar): year left · location right, giant centred
+   name, pill bottom-right, panel number pinned at the band's foot. */
+.k-project {
+  position: relative;
+  width: 92vw;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+.k-project.theme-paper { background: var(--cream); color: var(--ink); }
+.k-project.theme-coral { background: var(--coral); color: #fff7f2; }
+.k-project.theme-ink   { background: var(--ink);   color: var(--paper); }
+/* coral: white passes only as display type — small meta + pill flip to ink */
+.k-project.theme-coral .meta,
+.k-project.theme-coral .k-pill,
+.k-project.theme-coral .num {
+  color: var(--ink);
+  opacity: 1; /* .meta's 0.8 would blend ink back below AA on coral */
+}
+
+.k-project .photo {
+  position: relative;
+  overflow: hidden;
+  min-height: 52svh;
+}
+.k-project .photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  position: absolute;
+  inset: 0;
+}
+/* the coral panel is the inset moment: photo floats in wide coral margins */
+.k-project.theme-coral {
+  display: block;
+  padding: clamp(50px, 8vh, 96px) var(--gutter) 70px;
+}
+.k-project.theme-coral .photo {
+  width: min(78vw, 1180px);
+  margin: 0 auto;
+  min-height: 48svh;
+}
+
+.k-project .band {
+  display: grid;
+  gap: clamp(14px, 2.4vh, 24px);
+  padding: clamp(22px, 3.6vh, 34px) var(--gutter) 58px;
+}
+.k-project .meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 13px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  opacity: 0.8;
+}
+.k-project h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: clamp(2.6rem, 6.8vw, 6rem);
+  line-height: 1;
+  text-transform: uppercase;
+  text-align: center;
+}
+.k-project .row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+/* panel index at the band's foot, reference-style */
+.k-project .num {
+  position: absolute;
+  left: var(--gutter);
+  bottom: 16px;
+  font-size: 13px;
+  letter-spacing: 0.14em;
+  opacity: 0.75;
+}
+
+.k-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 11px 26px;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+  font-family: var(--font-display);
+  font-size: 15px;
+  transition: transform 240ms var(--ease), opacity 200ms var(--ease);
+}
+.k-pill:hover {
+  transform: scale(1.05);
+}
+/* informational pill (e.g. "Coming soon") — not a control */
+.k-pill.is-static {
+  pointer-events: none;
+}
+
+/* ==========================================================================
+   Contact outro
+   ========================================================================== */
+
+.k-outro {
+  background: var(--cream);
+  text-align: center;
+  padding: clamp(120px, 20vh, 220px) var(--gutter) calc(40px + env(safe-area-inset-bottom, 0px));
+}
+.k-outro .kicker {
+  font-family: var(--font-display);
+  font-size: clamp(1.2rem, 2vw, 1.6rem);
+}
+/* the invitation above the collage — the reference's "unlock your dream"
+   beat: colossal centered serif between the kicker and the images */
+.k-outro h2.k-outro-title {
+  margin: clamp(26px, 5vh, 56px) 0 0; /* cancels .k-outro h2's negative pull-up */
+  font-size: clamp(2.8rem, 8.5vw, 8rem);
+  line-height: 0.98;
+}
+.k-outro h2.k-outro-title .accent {
+  font-size: clamp(1.9rem, 5.6vw, 5.4rem);
+}
+
+/* the collage pair the statement overlaps (reference finale grammar) */
+.k-outro-collage {
+  position: relative;
+  height: min(66svh, 620px);
+  margin-top: clamp(34px, 7vh, 80px);
+}
+.k-outro-collage figure {
+  position: absolute;
+  margin: 0;
+  overflow: hidden;
+  border-radius: 2px;
+}
+.k-outro-collage .oc1 {
+  left: 4vw;
+  top: 0;
+  width: min(46vw, 620px);
+  height: 100%;
+}
+.k-outro-collage .oc2 {
+  right: 7vw;
+  top: 5%;
+  width: min(29vw, 400px);
+  height: 46%;
+}
+.k-outro-collage img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.k-outro h2 {
+  /* pulled up so the statement overlaps the collage's lower edge */
+  position: relative;
+  z-index: 2;
+  margin: calc(-1 * clamp(46px, 9vh, 120px)) 0 0;
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: clamp(4rem, 16vw, 15rem);
+  line-height: 0.95;
+  text-transform: uppercase;
+}
+.k-outro .accent {
+  display: block;
+  font-style: italic;
+  font-weight: 400;
+  text-transform: none;
+  font-size: clamp(3rem, 11vw, 10rem);
+}
+.k-outro p {
+  max-width: 480px;
+  margin: clamp(30px, 6vh, 60px) auto 0;
+  font-size: 15.5px;
+  color: var(--muted);
+}
+/* the big black CTA pill */
+.k-cta-pill {
+  display: inline-flex;
+  align-items: center;
+  margin-top: clamp(34px, 7vh, 70px);
+  padding: clamp(18px, 2.6vh, 26px) clamp(40px, 5vw, 64px);
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--cream);
+  font-family: var(--font-display);
+  font-size: clamp(1.1rem, 2vw, 1.5rem);
+  transition: transform 240ms var(--ease);
+}
+.k-cta-pill:hover {
+  transform: scale(1.05);
+}
+
+/* serif caps contact row with its divider, set to the right */
+.k-contact-row {
+  display: flex;
+  justify-content: flex-end;
+  align-items: baseline;
+  flex-wrap: wrap; /* place + three socials + email — never a squeezed line */
+  gap: clamp(10px, 1.6vw, 22px);
+  margin-top: clamp(60px, 12vh, 130px);
+  font-family: var(--font-display);
+  font-size: clamp(0.95rem, 1.5vw, 1.28rem);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.k-contact-row .sep {
+  font-weight: 300;
+  opacity: 0.5;
+}
+.k-contact-row a {
+  transition: opacity 200ms var(--ease);
+}
+.k-contact-row a:hover {
+  opacity: 0.6;
+}
+
+/* ==========================================================================
+   Finale — the studio's name at colossal scale, then the project card.
+   The stage STICKS for the section's height, so scrolling inside it plays
+   two beats in sequence (letters fly in → card frame opens) without the
+   composition sliding away.
+   ========================================================================== */
+.k-finale {
+  position: relative;
+  margin-top: clamp(26px, 5vh, 60px);
+  min-height: 300svh; /* 100 stage + ~200 of scroll travel for the two beats */
+}
+.k-finale__stage {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+
+/* the closing project card — bottom-right, its frame opening upward */
+.k-procard {
+  position: absolute;
+  right: clamp(16px, 6vw, 96px);
+  /* clears the mirrored "is SOFT" mark parked in the bottom-right corner */
+  bottom: clamp(70px, 15vh, 140px);
+  z-index: 3;
+  width: min(30vw, 380px);
+  text-align: center;
+}
+.k-procard__year {
+  display: block;
+  margin-bottom: 10px;
+  font-family: var(--font-display);
+  font-size: 14px;
+}
+.k-procard__frame {
+  position: relative;
+  margin: 0;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+}
+.k-procard__swap {
+  position: absolute;
+  inset: 0;
+  animation: k-cardfade 0.6s var(--ease) both;
+}
+.k-procard__swap img {
+  object-fit: cover;
+}
+.k-procard__meta {
+  display: grid;
+  gap: 5px;
+  margin-top: 14px;
+  animation: k-cardfade 0.6s var(--ease) both;
+}
+.k-procard__meta .nm {
+  font-family: var(--font-display);
+  font-size: clamp(1.05rem, 1.9vw, 1.5rem);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+.k-procard__meta .bl {
+  font-size: 13px;
+  color: var(--muted);
+  text-wrap: pretty;
+}
+@keyframes k-cardfade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+/* pre-hydration guard (motion mode only): the frame starts closed so the
+   first paint matches the tween's start — GSAP writes inline styles, which
+   outrank this rule once it takes over */
+@media (prefers-reduced-motion: no-preference) {
+  html.js .k-procard__frame {
+    clip-path: inset(100% 0% 0% 0%);
+  }
+}
+
+/* finale — the studio's name, larger than its frame, scrolled through */
+.k-mega {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+}
+.k-mega .word {
+  display: block;
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: clamp(10rem, 52vw, 46rem);
+  line-height: 0.78;
+  letter-spacing: 0.01em;
+  color: var(--ink);
+  white-space: nowrap;
+  text-align: center;
+  will-change: transform;
+}
+/* per-letter carriers for the morph-settle finale (see Outro.tsx) */
+.k-mega .word .ltr {
+  display: inline-block;
+}
+.k-mega .word .ltr__i {
+  display: inline-block;
+  transform-origin: 50% 100%; /* scaleY grows the glyph up from its baseline */
+  will-change: transform;
+}
+.k-footer {
+  margin-top: clamp(80px, 14vh, 140px);
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  font-size: 13px; /* same caption size as .k-menu .tag / .k-project .meta */
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* ==========================================================================
+   THE STRIP — one continuous pinned horizontal section carrying the whole
+   journey (intro → hero → statement → manifesto → values band → images →
+   value words → projects → cierre). Panels are flex items laid left→right; the
+   pan tween translates the track by exactly its overflow (1:1). Every panel
+   sizes in vw so its internal absolute geometry (also in vw) lines up. Under
+   reduced-motion / no-JS this whole strip collapses to a vertical stack — see
+   the fallback blocks at the very bottom of this file.
+   ========================================================================== */
+
+.k-strip {
+  position: relative;
+  /* `clip`, not `hidden`: an overflow:hidden box is still a SCROLL CONTAINER,
+     so Tab-ing to an off-screen link makes the browser scrollIntoView and set
+     scrollLeft on the track — an offset GSAP knows nothing about, which
+     desyncs the pan permanently (measured: one Tab moved it 9857px). `clip`
+     clips without ever becoming scrollable, so there is nothing to offset.
+     `hidden` stays first as the fallback for browsers without `clip`. */
+  overflow: hidden;
+  overflow: clip;
+  background: var(--paper);
+}
+.k-strip-track {
+  display: flex;
+  align-items: stretch;
+  width: max-content;
+}
+.k-sp {
+  position: relative;
+  flex: 0 0 auto;
+  height: 100svh;
+  min-height: 100svh;
+  overflow: hidden;
+}
+/* next/image fill frames need a positioned box + explicit cover */
+.k-strip .k-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* --- 1 · intro (80vw) — reuses .k-hero-lines type; only layout here --- */
+.k-sp-intro {
+  width: 80vw;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: clamp(90px, 14vh, 150px) var(--gutter) 60px;
+}
+/* body sits UNDER the pushed-out middle block, not under the whole headline:
+   22.5vw (the headline's own offset) + 21vw (the middle block's) = 43.5vw.
+   236px measure and 13px/1.33 are the reference's, measured. */
+.k-sp-sub {
+  max-width: 236px;
+  margin: clamp(28px, 5vh, 56px) 0 0 clamp(24px, 37.5vw, 555px);
+  font-size: 13px;
+  line-height: 1.33;
+  color: var(--muted);
+  text-wrap: pretty;
+}
+
+/* --- 2 · hero image (91vw) — full image + framed image overlapping its
+       right edge by 35vw, sticking 8vw past --- */
+.k-sp-hero {
+  width: 91vw;
+  background: var(--paper);
+}
+.k-sp-full {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 83vw;
+  height: 100%;
+}
+.k-sp-hero .k-sp-frame {
+  position: absolute;
+  left: 48vw;
+  bottom: 4vh;
+  width: 43vw;
+  height: 46vh;
+}
+
+/* --- 3 · statement (83vw) — giant serif, lines alternately left/right --- */
+.k-sp-statement {
+  width: 83vw;
+  display: flex;
+  align-items: center;
+  padding: 0 var(--gutter);
+}
+.k-sp-statement h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: clamp(2.6rem, 7.6vw, 7rem);
+  line-height: 1.04;
+  text-transform: uppercase;
+}
+.k-sp-statement .ln {
+  display: block;
+}
+.k-sp-statement .ln:nth-child(2) {
+  margin-left: clamp(40px, 12vw, 220px);
+}
+.k-sp-statement .ln:nth-child(3) {
+  text-align: right;
+}
+.k-sp-statement .accent {
+  display: block;
+  text-align: right;
+  font-style: italic;
+  font-weight: 400;
+  text-transform: none;
+}
+
+/* --- 4 · manifesto (150vw, dark) — stepped diagonal frames + bright text --- */
+.k-sp-manifesto {
+  width: 150vw;
+  background: var(--ink);
+  color: var(--paper);
+}
+.k-sp-manifesto .k-sp-mA {
+  position: absolute;
+  left: 2vw;
+  top: 0;
+  width: 56vw;
+  height: 72vh;
+}
+.k-sp-manifesto .k-sp-mB {
+  position: absolute;
+  left: 58vw;
+  bottom: 0;
+  width: 31vw;
+  height: 52vh;
+}
+.k-sp-mtext {
+  position: absolute;
+  left: 90vw;
+  top: 26vh;
+  width: 60vw;
+  max-width: 60vw;
+}
+.k-sp-mline {
+  display: block;
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 2.6vw, 2.7rem);
+  line-height: 1.32;
+  margin: 0 0 0.2em;
+  text-wrap: balance;
+}
+/* dimmed start only when JS will brighten them (mirrors old .k-mline) */
+@media (prefers-reduced-motion: no-preference) {
+  .js .k-sp-mline {
+    opacity: 0.2;
+  }
+}
+
+/* --- 5 · values band (15vw, cream) — rotated vertical marquee --- */
+.k-sp-valband {
+  /* the reference band is a SNUG strip: its width = 1.5em of the marquee
+     font — 12vw band ÷ 1.5 = the 8vw font below */
+  width: 12vw;
+  background: var(--cream);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+.k-sp-valinner {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  will-change: transform;
+}
+.k-sp-marquee {
+  position: absolute;
+  transform: rotate(-90deg);
+  white-space: nowrap;
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: clamp(2.6rem, 8vw, 8rem);
+  letter-spacing: 0.05em;
+  color: var(--ink);
+}
+.k-sp-marquee > span {
+  display: inline-flex;
+  animation: k-valmarq 30s linear infinite;
+}
+.k-sp-marquee .unit {
+  display: inline-block;
+}
+.k-sp-marquee i {
+  font-family: var(--font-body);
+  font-style: normal;
+  font-weight: 300;
+  opacity: 0.55;
+}
+@keyframes k-valmarq {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+.k-sp-valband-fallback {
+  display: none;
+}
+
+/* --- 6 · images (89vw, beige) — full image + framed image overlapping its
+       right portion, vertically centered and inset from the panel edge so
+       BOTH are fully on screen at the panel's center beat (reference) --- */
+.k-sp-images {
+  width: 89vw;
+  background: var(--cream);
+}
+.k-sp-images .k-sp-full {
+  width: 71vw;
+}
+.k-sp-images .k-sp-frame {
+  position: absolute;
+  left: 45vw;
+  top: 26vh;
+  width: 36vw;
+  height: 48vh;
+}
+
+/* --- 7 · value words (113vw, blue) — three giant sliding serif words + weave.
+       The words multiply-blend so the weave photo reads THROUGH the letters
+       where they cross it (knockout); over flat blue it just deepens. --- */
+.k-sp-words {
+  width: 113vw;
+  background: var(--blue);
+}
+/* cursor-follow imagery — ONE floating box trailing the pointer (the
+   reference's .follow__mouse). First in the DOM → painted behind the words so
+   the glyphs blend through it. GSAP drives x/y/opacity; each stacked image
+   wipes in top→bottom via its own --fclip inset. */
+.k-follow {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: clamp(220px, 20vw, 300px);
+  aspect-ratio: 1 / 1;
+  overflow: clip;
+  opacity: 0; /* JS reveals on first word hover */
+  pointer-events: none;
+  will-change: transform;
+}
+.k-follow__img {
+  position: absolute;
+  inset: 0;
+  clip-path: inset(var(--fclip, 0% 0% 0% 0%));
+}
+.k-follow__img img {
+  object-fit: cover;
+}
+/* pre-hydration guard (motion mode only): captions start hidden so the first
+   paint matches the timeline's initial state — under PRM JS never runs, so
+   this must NOT apply there */
+@media (prefers-reduced-motion: no-preference) {
+  html.js .k-sp-note {
+    opacity: 0;
+  }
+}
+.k-sp-row {
+  position: absolute; /* NO z-index → does not isolate the words' blend */
+  left: 0;
+  right: 0;
+}
+.k-sp-row.r1 {
+  top: 5vh;
+}
+.k-sp-row.r2 {
+  top: 40vh;
+}
+.k-sp-row.r3 {
+  top: 72vh;
+}
+.k-sp-word {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: clamp(4rem, 13vw, 13rem);
+  line-height: 0.9;
+  text-transform: uppercase;
+  color: var(--brown);
+  white-space: nowrap;
+  will-change: transform;
+  mix-blend-mode: multiply;
+}
+.k-sp-row.r1 .k-sp-word {
+  margin-left: 10vw;
+}
+.k-sp-row.r2 .k-sp-word {
+  margin-left: 34vw;
+}
+.k-sp-row.r3 .k-sp-word {
+  margin-left: 18vw;
+}
+/* three faces, one per word (reference: serif / second serif / geometric sans):
+   w1 keeps the display serif; w2 = its italic voice; w3 = the geometric sans */
+.k-sp-word.w2 {
+  font-style: italic;
+  font-weight: 400;
+}
+.k-sp-word.w3 {
+  font-family: var(--font-body);
+  font-weight: 300;
+  letter-spacing: 0.02em;
+  font-size: clamp(3.7rem, 11.6vw, 11.6rem);
+}
+/* small index beside each word (captions carry the numbers for AT) */
+.k-sp-wnum {
+  position: absolute;
+  top: -3.2vh;
+  font-family: var(--font-display);
+  font-size: 14px;
+  color: #26303f;
+}
+.k-sp-row.r1 .k-sp-wnum {
+  left: 10vw;
+}
+.k-sp-row.r2 .k-sp-wnum {
+  left: 34vw;
+}
+.k-sp-row.r3 .k-sp-wnum {
+  left: 18vw;
+}
+.k-sp-note {
+  position: absolute;
+  z-index: 3;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 14px;
+  max-width: 320px;
+  font-size: 14.5px;
+  color: #26303f;
+}
+.k-sp-note p {
+  margin: 0;
+  text-wrap: pretty;
+}
+.k-sp-note .n {
+  font-family: var(--font-display);
+  font-size: 14px;
+}
+/* one caption SLOT at the panel's left — every row's caption lands on the
+   same spot (rows sit at 5/40/72vh), and JS swaps them per active word */
+.k-sp-note {
+  left: 6vw;
+  width: min(320px, 24vw);
+}
+.k-sp-row.r1 .k-sp-note {
+  top: 33vh;
+}
+.k-sp-row.r2 .k-sp-note {
+  top: -2vh;
+}
+.k-sp-row.r3 .k-sp-note {
+  /* by beat 3 the panel has slid ~40vw left — offset the slot so this caption
+     lands at the viewer's left edge when ITS word is the active one */
+  top: -34vh;
+  left: 42vw;
+}
+
+/* --- 8a · projects intro (26vw, paper) — label top-left, copy parked BL --- */
+.k-sp-projintro {
+  width: 26vw;
+  background: var(--paper);
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: clamp(88px, 13vh, 150px) clamp(20px, 2.2vw, 40px) clamp(40px, 8vh, 96px);
+}
+.k-sp-projintro .lbl {
+  font-family: var(--font-display);
+  font-size: 13px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+.k-projintro-copy {
+  margin: 0;
+  max-width: 22vw;
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+/* overflow-clip holder for the rising band/intro/statement spans */
+.k-sp-project .hold,
+.k-projintro-copy .hold,
+.k-sp-project .white .stmt .ln,
+.k-sp-project .white .stmt .accent,
+.k-sp-project .white .sub {
+  display: block;
+  overflow: hidden;
+}
+.k-sp-project .hold .in,
+.k-projintro-copy .hold .in,
+.k-sp-project .white .stmt .in,
+.k-sp-project .white .sub .in {
+  display: block;
+}
+/* year/place holders sit inline on the meta row */
+.k-sp-project .meta .hold {
+  display: inline-block;
+  vertical-align: bottom;
+}
+.k-sp-project .meta .hold .in {
+  display: inline-block;
+}
+
+/* --- 8b · projects filmstrip — collapsed 15vw base; GSAP expands widths --- */
+.k-sp-project {
+  width: 15vw;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.k-sp-project.theme-paper {
+  background: var(--cream);
+  color: var(--ink);
+}
+.k-sp-project.theme-coral {
+  background: var(--coral);
+  color: #fff7f2;
+}
+.k-sp-project.theme-ink {
+  background: var(--ink);
+  color: var(--paper);
+}
+/* Both of these are light enough that ink type reads best on them —
+   #a2d2ff gives ~14:1 and #979dac ~6.7:1, where white would be 2.7:1. */
+.k-sp-project.theme-sky {
+  background: var(--sky);
+  color: var(--ink);
+}
+.k-sp-project.theme-slate {
+  background: var(--slate);
+  color: var(--ink);
+}
+/* coral: white passes only as display type — meta/pill/number flip to ink */
+.k-sp-project.theme-coral .meta,
+.k-sp-project.theme-coral .k-pill,
+.k-sp-project.theme-coral .num {
+  color: var(--ink);
+  opacity: 1;
+}
+/* card = photo (top, height animated) + corner band (fills the rest) */
+.k-sp-project .photo {
+  position: relative;
+  flex: 0 0 auto;
+  height: 87svh;
+  overflow: hidden;
+}
+.k-sp-project .band {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: clamp(16px, 2.4vh, 26px) clamp(20px, 3vw, 40px) clamp(30px, 4vh, 46px);
+}
+.k-sp-project .meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 12.5px;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+.k-sp-project h3 {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.k-sp-project h3 .line {
+  display: flex;
+  overflow: hidden; /* masks the per-char rise */
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: clamp(1.6rem, 4.4vw, 4rem);
+  line-height: 1.08;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.k-sp-project h3 .ch {
+  display: inline-block;
+  white-space: pre; /* keep interior spaces */
+}
+.k-sp-project .row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+.k-sp-project .num {
+  position: absolute;
+  left: clamp(20px, 3vw, 40px);
+  bottom: 16px;
+  z-index: 2;
+  font-size: 12.5px;
+  letter-spacing: 0.13em;
+  opacity: 0.8;
+}
+
+/* --- 8c · LAST ITEM pivot — wrapper (rail + white statement) --- */
+.k-sp-project.is-last {
+  flex-direction: row;
+  align-items: stretch;
+}
+.k-sp-project.is-last .rail {
+  position: relative;
+  flex: 0 0 auto;
+  width: 60vw; /* GSAP: 15→60 (expand) then 60→42.5 (pivot) */
+  height: 100svh;
+  overflow: hidden;
+  background: var(--ink);
+}
+.k-sp-project.is-last .proj {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+}
+.k-sp-project.is-last .carousel {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  /* Offset is established by gsap.set(yPercent:100) at wiring (the panel is
+     off-screen at load, so no flash). NO CSS translate here — it would stack
+     with GSAP's yPercent and double the distance. */
+  will-change: transform;
+}
+.k-sp-project.is-last .carousel .cell {
+  position: relative;
+  flex: 0 0 auto;
+  overflow: hidden;
+}
+.k-sp-project.is-last .carousel .cell.img {
+  /* three photos + the 25svh tile = one screen exactly */
+  height: 25svh; /* GSAP settles here from 30svh */
+}
+/* overscanned so the scrubbed in-frame drift (yPercent ±5) never shows an
+   edge — translate only, the visible size never changes */
+.k-sp-project.is-last .carousel .cell.img img {
+  height: 112% !important;
+  top: -6% !important;
+}
+.k-sp-project.is-last .carousel .cell.tile {
+  height: 25svh;
+  background: var(--blue);
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: clamp(18px, 3vh, 30px) clamp(20px, 2.4vw, 34px);
+}
+.k-sp-project.is-last .carousel .cell.tile .arrow {
+  align-self: flex-end;
+  font-family: var(--font-body);
+  font-size: clamp(2rem, 3.4vw, 3.2rem);
+  line-height: 1;
+}
+.k-sp-project.is-last .carousel .cell.tile .tile-label {
+  font-family: var(--font-display);
+  font-size: clamp(1.4rem, 2.6vw, 2.4rem);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+.k-sp-project.is-last .white {
+  flex: 0 0 57.5vw;
+  height: 100svh;
+  background: var(--paper);
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: clamp(16px, 3vh, 34px);
+  padding: 0 clamp(30px, 5vw, 90px);
+}
+.k-sp-project.is-last .white .lbl {
+  font-family: var(--font-display);
+  font-size: 13px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+.k-sp-project.is-last .white .stmt {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: clamp(2.4rem, 6vw, 5.4rem);
+  line-height: 1.03;
+  text-transform: uppercase;
+}
+.k-sp-project.is-last .white .stmt .ln:nth-child(2) .in {
+  margin-left: clamp(30px, 6vw, 90px);
+}
+.k-sp-project.is-last .white .stmt .accent {
+  text-align: right;
+  font-style: italic;
+  font-weight: 400;
+  text-transform: none;
+}
+.k-sp-project.is-last .white .sub {
+  margin: 0;
+  max-width: 40vw;
+  font-size: clamp(14px, 1.05vw, 16px);
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+/* --- 9 · cierre (100vw, coral) — single framed image, own x-parallax.
+       z-15 so it slides OVER the last panel's white statement as it arrives
+       (the reference gives cierre the higher layer). --- */
+.k-sp-cierre {
+  /* A NARROWER closing sheet than before (was 150vw): exactly one screen, so
+     it still bleeds edge-to-edge on the last frame and not a pixel more. */
+  width: 100vw;
+  background: var(--coral);
+  position: relative;
+  z-index: 15;
+  /* Was -10vw. The 50vw taken off the width is handed straight back here, so
+     the TRACK WIDTH — and with it the page's scroll height and every beat
+     keyed to a page percentage — is byte-for-byte what it was. The gap shows
+     .k-strip's own --paper, seamless against the white statement panel: the
+     blank white space the coral is not allowed to touch until the statement
+     has had its own beat. */
+  margin-left: 40vw;
+}
+.k-sp-cierre-frame {
+  /* slimmer than before — the reference insets its closing image in wide
+     coral margins rather than letting it dominate the panel */
+  position: absolute;
+  left: 18vw;
+  top: 18vh;
+  width: 52vw;
+  height: 64vh;
+  will-change: transform;
+}
+
+/* ==========================================================================
+   Responsive
+   ========================================================================== */
+
+@media (max-width: 860px) {
+  /* menu stacks: preview on top, index below, invitation last in the flow */
+  .k-menu__grid {
+    grid-template-columns: 1fr;
+    align-items: start;
+    align-content: start;
+    gap: 22px;
+    padding-bottom: clamp(24px, 5vh, 48px);
+  }
+  .k-menu__pv {
+    aspect-ratio: 16 / 9;
+  }
+  .k-menu__cta {
+    /* the last thing in the stack, bleeding to the edges; `align-self`
+       because the column is a flex column now, not a grid area */
+    align-self: stretch;
+    margin: 22px calc(-1 * clamp(20px, 5vw, 80px)) calc(-1 * clamp(20px, 4vh, 48px));
+  }
+  /* the stack reads preview → sections → index, so the sections sit right
+     under the photo (the reference's phone menu) rather than at a column
+     foot that no longer exists */
+  .k-menu__sections {
+    padding-top: 22px;
+  }
+  /* phone rows: the type is 21px here, so the 4px trick would leave 31px
+     targets — real padding instead, which is the index rows' own pitch */
+  .k-menu__sections a,
+  .k-menu__sections button {
+    margin: 0;
+    padding: 5px 0.5em 5px 0;
+  }
+  .k-menu__ctax {
+    right: clamp(20px, 5vw, 80px);
+  }
+  .k-rail {
+    display: none;
+  }
+  .k-flip-mark {
+    bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  }
+  .k-project {
+    width: 100vw;
+  }
+  .k-hero-sub {
+    margin-left: 0;
+  }
+  /* the intro's offsets are a wide-screen composition: 20.5vw of empty left
+     column reads as air at 1440 and as a squeezed measure at 375. Every indent
+     collapses to the gutter here. (The matching PRM collapse lives in the
+     prefers-reduced-motion block — that one is a different fallback, and
+     putting these there is NOT enough: PRM and narrow are independent.) */
+  .k-sp-intro .k-hero-lines,
+  .k-hero-lines .ln:nth-child(2),
+  .k-hero-lines .accent {
+    margin-left: 0;
+  }
+  /* 37.5vw = 141px of a 375px screen, against a 236px measure — the paragraph
+     was being squeezed into a sliver. It only aligns under the middle block
+     while that block is offset, and on a phone nothing is. */
+  .k-sp-sub {
+    margin-left: 0;
+  }
+  .k-projects-intro p {
+    margin-left: 0;
+  }
+}
+
+/* phones: the weave frames leave the flow-overlap dance and stack cleanly */
+@media (max-width: 640px) {
+  .k-value .k-vimg {
+    position: static;
+    width: min(420px, 82vw);
+    height: 240px;
+    margin: 26px auto 0;
+  }
+  /* outro collage stacks; statement overlap and floating frame relax */
+  .k-outro-collage {
+    height: auto;
+    display: grid;
+    gap: 14px;
+  }
+  .k-outro-collage figure {
+    position: static;
+    width: 100% !important;
+    height: 220px !important;
+  }
+  .k-outro h2 {
+    margin-top: clamp(26px, 6vh, 44px);
+  }
+  .k-contact-row {
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+  .k-procard {
+    position: static;
+    width: min(420px, 82vw);
+    margin: clamp(24px, 5vh, 44px) auto 0;
+  }
+  .k-finale__stage {
+    align-content: center;
+    gap: 20px;
+  }
+}
+
+/* ==========================================================================
+   Reduced motion / no-JS — the page must read top-to-bottom, everything
+   visible, no pins, no horizontal travel, no dimmed text.
+   ========================================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  /* no clip-wipe, no overscan/parallax — plain covered images */
+  .k-media,
+  .k-media img {
+    clip-path: none;
+    transform: none;
+  }
+  /* no flip wipe — the top photo simply covers the frame */
+  .k-flip__up {
+    clip-path: none;
+  }
+  /* finale: no sticky stage, no scroll-driven reveal — name and card just sit
+     on the page, card below the word, image fully visible, no auto-cycling */
+  .k-finale {
+    min-height: auto;
+  }
+  .k-finale__stage {
+    position: static;
+    height: auto;
+    padding: clamp(20px, 5vh, 50px) 0;
+  }
+  .k-procard {
+    position: static;
+    width: min(420px, 82vw);
+    margin: clamp(24px, 5vh, 46px) auto 0;
+  }
+  .k-procard__frame {
+    clip-path: none !important;
+  }
+  .k-procard__swap,
+  .k-procard__meta {
+    animation: none;
+  }
+  .k-clipline {
+    overflow: visible;
+  }
+  .k-track {
+    display: block;
+    width: auto;
+  }
+  .k-panel {
+    width: 100vw !important;
+    min-height: auto;
+  }
+  .k-hero {
+    min-height: 100svh;
+  }
+  /* collage becomes a simple grid */
+  .k-collage {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 14px;
+    padding: 40px var(--gutter);
+  }
+  .k-cimg {
+    position: static !important;
+    width: auto !important;
+    height: 240px !important;
+  }
+  .k-statement {
+    padding: 60px var(--gutter);
+    /* ultrawide centring — see .k-hero */
+    padding-inline: max(var(--gutter), calc((100vw - 1600px) / 2));
+  }
+  /* the 5rem floor clips "SILENCE" under ~376px when nothing slides it;
+     identical to the base clamp from ~421px up */
+  .k-vword {
+    font-size: clamp(3.6rem, 19vw, 17rem);
+  }
+
+  /* --- THE STRIP collapses to a readable vertical stack --- */
+  .k-strip {
+    overflow: visible;
+    height: auto;
+  }
+  .k-strip-track {
+    display: block;
+    width: auto;
+  }
+  .k-sp {
+    width: 100vw !important;
+    height: auto;
+    min-height: auto;
+    display: block;
+    overflow: visible;
+    padding: clamp(56px, 9vh, 110px) var(--gutter);
+  }
+  .k-sp-intro {
+    min-height: 100svh;
+  }
+  /* the offsets are a wide-screen composition — on a phone the empty left
+     column would eat the measure, so every indent collapses to the gutter */
+  .k-sp-intro .k-hero-lines,
+  .k-hero-lines .ln:nth-child(2),
+  .k-hero-lines .accent {
+    margin-left: 0;
+  }
+  .k-sp-sub {
+    margin-left: 0 !important;
+  }
+  /* every framed/full image → a stacked block that still boxes its fill img */
+  .k-sp .k-media {
+    position: relative !important;
+    inset: auto !important;
+    width: 100% !important;
+    height: clamp(240px, 52vh, 520px) !important;
+    margin: 0 0 16px !important;
+    transform: none;
+  }
+  .k-sp-manifesto {
+    background: var(--ink);
+    color: var(--paper);
+  }
+  .k-sp-mtext {
+    position: static !important;
+    width: auto !important;
+    max-width: none !important;
+  }
+  .k-sp-mline {
+    opacity: 1 !important;
+  }
+  .k-sp-valband {
+    display: block;
+  }
+  .k-sp-valinner {
+    display: none;
+  }
+  .k-sp-valband-fallback {
+    display: block;
+    font-family: var(--font-display);
+    font-weight: 500;
+    font-size: clamp(2rem, 8vw, 4rem);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .k-follow {
+    display: none !important;
+  }
+  .k-sp-wnum {
+    display: none !important;
+  }
+  .k-sp-row {
+    position: static !important;
+    margin: 0 0 clamp(28px, 6vh, 56px);
+  }
+  .k-sp-word {
+    margin-left: 0 !important;
+    transform: none !important;
+    mix-blend-mode: normal;
+    white-space: normal;
+    font-size: clamp(3rem, 15vw, 8rem);
+  }
+  .k-sp-note {
+    position: static !important;
+    max-width: 560px;
+    margin-top: 14px;
+  }
+  .k-sp-project {
+    width: 100vw !important;
+    display: block;
+    padding: 0;
+  }
+  .k-sp-project .photo {
+    position: relative !important;
+    height: clamp(300px, 60vh, 560px) !important;
+    min-height: 0;
+    margin: 0 !important;
+  }
+  .k-sp-project .band {
+    padding: clamp(20px, 3vh, 30px) var(--gutter) 54px;
+  }
+  /* projects intro panel + last-item pivot flatten into the vertical stack;
+     every band/statement span must be visible (their hidden states are set
+     only by gsap.set, which never runs here). */
+  .k-sp-projintro {
+    width: 100vw !important;
+    display: block;
+  }
+  .k-projintro-copy {
+    max-width: none;
+    margin-top: 18px;
+  }
+  .k-sp-project h3 {
+    display: block;
+  }
+  .k-sp-project h3 .line {
+    display: block;
+    overflow: visible;
+    white-space: normal;
+    text-align: center;
+  }
+  .k-sp-project .hold,
+  .k-sp-project .meta .hold,
+  .k-sp-project .white .stmt .ln,
+  .k-sp-project .white .stmt .accent,
+  .k-sp-project .white .sub {
+    overflow: visible;
+  }
+  .k-sp-project.is-last {
+    flex-direction: column;
+  }
+  .k-sp-project.is-last .rail {
+    position: static !important;
+    width: auto !important;
+    height: auto !important;
+    background: var(--ink);
+  }
+  .k-sp-project.is-last .proj {
+    position: relative !important;
+    inset: auto !important;
+    transform: none !important;
+  }
+  .k-sp-project.is-last .carousel {
+    position: static !important;
+    transform: none !important;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    padding: 14px var(--gutter) 0;
+  }
+  .k-sp-project.is-last .carousel .cell.img {
+    height: clamp(150px, 24vh, 240px) !important;
+  }
+  .k-sp-project.is-last .carousel .cell.tile {
+    height: auto !important;
+    min-height: clamp(150px, 24vh, 240px);
+  }
+  .k-sp-project.is-last .white {
+    flex: none !important;
+    width: auto !important;
+    height: auto !important;
+    padding: clamp(40px, 8vh, 90px) var(--gutter);
+  }
+  .k-sp-project.is-last .white .stmt .ln:nth-child(2) .in {
+    margin-left: 0;
+  }
+  .k-sp-project.is-last .white .sub {
+    max-width: 560px;
+  }
+  .k-sp-cierre {
+    background: var(--coral);
+    margin-left: 0;
+  }
+
+  .k-dot {
+    display: none;
+  }
+  .k-menu,
+  .k-menu-btn,
+  .k-pill {
+    transition: none;
+  }
+  /* no letter roll (names or sections) and no preview wipe — everything is
+     simply there */
+  .k-lw .ch .a,
+  .k-lw .ch .b,
+  .k-menu__pv {
+    transition: none;
+  }
+  .k-menu:not(.is-open) .k-lw .ch .a {
+    transform: none;
+  }
+  .k-menu:not(.is-open) .k-menu__pv {
+    clip-path: none;
+  }
+  .k-lw:hover .ch .a,
+  .k-lw:focus-visible .ch .a,
+  .k-lw:hover .ch .b,
+  .k-lw:focus-visible .ch .b {
+    transform: none;
+  }
+  .k-lw .ch .b {
+    visibility: hidden;
+  }
+}
+
+/* no-JS: the value words never slide either, so same smaller floor */
+html:not(.js) .k-vword {
+  font-size: clamp(3.6rem, 19vw, 17rem);
+}
+
+/* no-JS: THE STRIP collapses to the same readable vertical stack (the pin,
+   pan and reveals never run, so the horizontal layout must not persist). */
+html:not(.js) .k-strip {
+  overflow: visible;
+  height: auto;
+}
+html:not(.js) .k-strip-track {
+  display: block;
+  width: auto;
+}
+html:not(.js) .k-sp {
+  width: 100vw !important;
+  height: auto;
+  min-height: auto;
+  display: block;
+  overflow: visible;
+  padding: clamp(56px, 9vh, 110px) var(--gutter);
+}
+html:not(.js) .k-sp-intro {
+  min-height: 100svh;
+}
+html:not(.js) .k-sp-sub {
+  margin-left: 0 !important;
+}
+html:not(.js) .k-sp .k-media {
+  position: relative !important;
+  inset: auto !important;
+  width: 100% !important;
+  height: clamp(240px, 52vh, 520px) !important;
+  margin: 0 0 16px !important;
+  transform: none;
+}
+html:not(.js) .k-sp-mtext {
+  position: static !important;
+  width: auto !important;
+  max-width: none !important;
+}
+html:not(.js) .k-sp-valband {
+  display: block;
+}
+html:not(.js) .k-sp-valinner {
+  display: none;
+}
+html:not(.js) .k-sp-valband-fallback {
+  display: block;
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: clamp(2rem, 8vw, 4rem);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+html:not(.js) .k-follow {
+  display: none !important;
+}
+html:not(.js) .k-sp-wnum {
+  display: none !important;
+}
+html:not(.js) .k-sp-row {
+  position: static !important;
+  margin: 0 0 clamp(28px, 6vh, 56px);
+}
+html:not(.js) .k-sp-word {
+  margin-left: 0 !important;
+  transform: none !important;
+  mix-blend-mode: normal;
+  white-space: normal;
+  font-size: clamp(3rem, 15vw, 8rem);
+}
+html:not(.js) .k-sp-note {
+  position: static !important;
+  max-width: 560px;
+  margin-top: 14px;
+}
+html:not(.js) .k-sp-project {
+  width: 100vw !important;
+  display: block;
+  padding: 0;
+}
+html:not(.js) .k-sp-project .photo {
+  position: relative !important;
+  height: clamp(300px, 60vh, 560px) !important;
+  min-height: 0;
+  margin: 0 !important;
+}
+html:not(.js) .k-sp-project .band {
+  padding: clamp(20px, 3vh, 30px) var(--gutter) 54px;
+}
+/* no-JS: projects intro panel + last-item pivot flatten into the stack */
+html:not(.js) .k-sp-projintro {
+  width: 100vw !important;
+  display: block;
+}
+html:not(.js) .k-projintro-copy {
+  max-width: none;
+  margin-top: 18px;
+}
+html:not(.js) .k-sp-project h3 {
+  display: block;
+}
+html:not(.js) .k-sp-project h3 .line {
+  display: block;
+  overflow: visible;
+  white-space: normal;
+  text-align: center;
+}
+html:not(.js) .k-sp-project .hold,
+html:not(.js) .k-sp-project .meta .hold,
+html:not(.js) .k-sp-project .white .stmt .ln,
+html:not(.js) .k-sp-project .white .stmt .accent,
+html:not(.js) .k-sp-project .white .sub {
+  overflow: visible;
+}
+html:not(.js) .k-sp-project.is-last {
+  flex-direction: column;
+}
+html:not(.js) .k-sp-project.is-last .rail {
+  position: static !important;
+  width: auto !important;
+  height: auto !important;
+  background: var(--ink);
+}
+html:not(.js) .k-sp-project.is-last .proj {
+  position: relative !important;
+  inset: auto !important;
+  transform: none !important;
+}
+html:not(.js) .k-sp-project.is-last .carousel {
+  position: static !important;
+  transform: none !important;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  padding: 14px var(--gutter) 0;
+}
+html:not(.js) .k-sp-project.is-last .carousel .cell.img {
+  height: clamp(150px, 24vh, 240px) !important;
+}
+html:not(.js) .k-sp-project.is-last .carousel .cell.tile {
+  height: auto !important;
+  min-height: clamp(150px, 24vh, 240px);
+}
+html:not(.js) .k-sp-project.is-last .white {
+  flex: none !important;
+  width: auto !important;
+  height: auto !important;
+  padding: clamp(40px, 8vh, 90px) var(--gutter);
+}
+html:not(.js) .k-sp-project.is-last .white .stmt .ln:nth-child(2) .in {
+  margin-left: 0;
+}
+html:not(.js) .k-sp-project.is-last .white .sub {
+  max-width: 560px;
+}
+html:not(.js) .k-sp-cierre {
+  margin-left: 0;
+}
+
+/* ==========================================================================
+   Project pages (/projects/[slug]) — the reference's chaptered case-study
+   template: header → pinned full-bleed image → statement → two columns →
+   numbered chapters alternating cream and ink, with paired and gridded
+   images, centred passages, the spec list, then the next project.
+   ========================================================================== */
+
+.kp {
+  display: block;
+  background: var(--paper);
+  color: var(--ink);
+}
+/* ONE WEIGHT for the whole page, which is the reference's actual law: not a
+   single element on its project page is anything but 400, across three
+   typefaces and a 180px-to-11px range. Ours inherited the site's 300 into
+   everything that did not declare a weight — the wordmark, the next-project
+   title, the spec labels, the footer — so the page drifted between 300 and
+   400 with no rule behind which was which. Declared first, so the specific
+   .kp-* rules below still win wherever a role genuinely needs to differ. */
+.kp,
+.kp * {
+  font-weight: 400;
+}
+.kp-fig {
+  position: relative;
+  margin: 0;
+  width: 100%;
+  height: 100%;
+}
+.kp-fig img {
+  object-fit: cover;
+}
+
+/* --- header --- */
+.kp-bar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: clamp(14px, 2.4vh, 24px) var(--gutter);
+  background: var(--paper);
+}
+.kp-home {
+  /* 28px was a step the ladder does not have; 25px is the lead tier */
+  font-size: clamp(19px, 1.74vw, 28px);
+  letter-spacing: 0.14em;
+  /* Fitts (D1): the glyph box was 51×36. inline-flex + min-height grows the
+     hit area to 44 without a negative-margin trick — the bar centres it. */
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+/* Fitts (D1) — this measured 112×22, which fails WCAG 2.2 SC 2.5.8 outright:
+   a standalone nav control must be at least 24×24, and it gets no help from
+   the inline exception because it is not inside a sentence. 44 is the real
+   target. Caught by the UX-laws target sweep, not by looking at it. */
+.kp-back {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 400;
+  font-size: 13px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  border-bottom: 1px solid transparent;
+  transition: border-color 200ms var(--ease);
+}
+.kp-back:hover {
+  border-bottom-color: currentColor;
+}
+.kp-pre {
+  max-width: 30ch;
+  margin: clamp(30px, 8vh, 90px) 0 0;
+  padding: 0 var(--gutter);
+  font-family: var(--font-display);
+  font-weight: 400;
+  /* the 25px lead tier */
+  font-size: clamp(19px, 1.74vw, 28px);
+  line-height: 1.32;
+  text-wrap: balance;
+}
+/* THE PROJECT-PAGE TYPE LADDER, measured off the reference's own project page
+   (normalisboring.es/lasolana/, CDP at 1440×900, 2026-09-09):
+
+     180px  mega chapter title      Juana     w400  lh0.875  ls-1.24px
+      98px  section title           Juana     w400  lh0.995  ls-1.24px   ← workhorse
+      45px  eyebrow / intro         Editorial w400  lh1.17   uppercase
+      34px  column heading          Juana     w400  lh1.19
+      25px  lead paragraph, labels  Editorial w400  lh1.32
+      21px  numbered marker "(1)"   Editorial w400  lh1.32
+      15px  body copy               Izmir     w400  lh1.4–1.6
+      13px  small uppercase label   Izmir     w400  lh1.33
+      11px  legal                   Izmir     w400
+
+   EVERY WEIGHT ON THAT PAGE IS 400. Not one element is bold. Hierarchy comes
+   from size and from which of the three typefaces is speaking — never weight.
+   Ours was using FOUR weights (300/400/500/700) across two families, and the
+   700 was the worst of them: Playfair is only loaded at 400/500/600, so that
+   h2 was being FAUX-bolded by the browser, which smears a high-contrast serif.
+   Everything below snaps to the ladder above and to a single weight per role. */
+.kp-title {
+  margin: clamp(16px, 3vh, 34px) 0 clamp(24px, 5vh, 54px);
+  padding: 0 var(--gutter);
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(2.8rem, 11vw, 11rem);
+  line-height: 0.92;
+  /* the reference tracks its big titles in: -1.24px on 98px = -0.0127em */
+  letter-spacing: -0.013em;
+  text-transform: uppercase;
+}
+.kp-title .ln {
+  display: block;
+}
+.kp-hero {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+}
+.kp-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: clamp(14px, 2.4vh, 22px) var(--gutter) 0;
+  font-weight: 400;
+  font-size: 13px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.kp-scroll {
+  display: block;
+  padding: clamp(30px, 7vh, 80px) var(--gutter) 0;
+  font-family: var(--font-display);
+  font-style: italic;
+  /* it was inheriting the root 16px — off the ladder by one step */
+  font-size: 15px;
+  color: var(--muted);
+}
+
+/* --- opening statement --- */
+.kp-open {
+  display: grid;
+  gap: clamp(20px, 4vh, 44px);
+  padding: clamp(60px, 12vh, 150px) var(--gutter);
+}
+/* the 98px workhorse tier */
+.kp-lines {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(2rem, 6.6vw, 6rem);
+  line-height: 1.02;
+  letter-spacing: -0.013em;
+  text-transform: uppercase;
+}
+.kp-lines .ln {
+  display: block;
+}
+.kp-lines .accent {
+  display: block;
+  font-style: italic;
+  font-weight: 400;
+  text-transform: none;
+}
+/* the reference sets the FIRST paragraph of a section at 25px and every
+   paragraph after it at 15px. Ours had both at ~18px, so the lead never read
+   as a lead and the body never settled into body. */
+.kp-lead {
+  max-width: 46ch;
+  margin: 0 0 0 auto;
+  font-weight: 400;
+  font-size: clamp(19px, 1.74vw, 28px);
+  line-height: 1.32;
+  color: var(--muted);
+  text-wrap: pretty;
+}
+
+/* --- chapters --- */
+.kp-ch {
+  display: grid;
+  gap: clamp(36px, 8vh, 110px);
+  padding: clamp(50px, 10vh, 130px) 0;
+}
+.kp-ch.is-dark {
+  background: var(--ink);
+  color: var(--paper);
+}
+.kp-ch.is-dark .kp-lead,
+.kp-ch.is-dark .kp-cols p,
+.kp-ch.is-dark .kp-center p,
+.kp-ch.is-dark .kp-facts dd {
+  color: rgba(250, 247, 241, 0.72);
+}
+.kp-ch.is-dark .kp-chhead .n,
+.kp-ch.is-dark .kp-facts .ttl,
+.kp-ch.is-dark .kp-facts dt {
+  color: rgba(250, 247, 241, 0.55);
+}
+.kp-chhead {
+  display: flex;
+  align-items: baseline;
+  gap: clamp(12px, 2vw, 26px);
+  padding: 0 var(--gutter);
+}
+/* the reference's numbered marker is a real element at 21px, not a caption —
+   ours was shrunk to 13px, the same size as the small uppercase labels, which
+   flattened two different jobs onto one step of the ladder */
+.kp-chhead .n {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(15px, 1.46vw, 21px);
+  letter-spacing: normal;
+  color: var(--muted);
+}
+.kp-chhead h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  /* declared, not inherited: an <h2> with no font-weight takes the browser
+     default of bold, and Playfair has no 700 — the browser was faking it */
+  font-weight: 400;
+  /* 48px sat between the ladder's 34 and 45; 34 is the column-heading tier */
+  font-size: clamp(1.35rem, 2.36vw, 2.125rem);
+  text-transform: uppercase;
+  letter-spacing: normal;
+}
+
+/* --- media blocks --- */
+.kp-full {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+}
+.kp-double {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(10px, 1.6vw, 22px);
+  padding: 0 var(--gutter);
+}
+.kp-double .kp-fig {
+  aspect-ratio: 4 / 5;
+}
+.kp-multi {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: clamp(10px, 1.6vw, 22px);
+  padding: 0 var(--gutter);
+}
+.kp-multi .kp-fig {
+  aspect-ratio: 1 / 1;
+}
+
+/* --- text blocks --- */
+.kp-ch .kp-lines {
+  padding: 0 var(--gutter);
+}
+.kp-cols {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(18px, 3vw, 48px);
+  padding: 0 var(--gutter);
+}
+.kp-cols p {
+  margin: 0;
+  max-width: 46ch;
+  /* body: 15px at 400, not 18px at 300. Light weight at a large size reads
+     washed out; the reference goes smaller and normal-weight instead. */
+  font-weight: 400;
+  font-size: clamp(14px, 1.04vw, 17px);
+  line-height: 1.6;
+  color: var(--muted);
+  text-wrap: pretty;
+}
+.kp-center {
+  padding: 0 var(--gutter);
+}
+/* 32px sat between the ladder's 25 and 34 — snapped to 34, the column-heading
+   tier, which is where a centred display line belongs */
+.kp-center p {
+  margin: 0 auto;
+  max-width: 34ch;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(1.35rem, 2.36vw, 2.125rem);
+  line-height: 1.19;
+  text-align: center;
+  text-wrap: balance;
+}
+.kp-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(20px, 4vw, 70px);
+  padding: 0 var(--gutter);
+}
+.kp-facts dl {
+  margin: 0;
+}
+/* 13px is a step on the ladder; 12.5 was a one-off that existed nowhere else */
+.kp-facts .ttl {
+  margin: 0 0 14px;
+  font-weight: 400;
+  font-size: 13px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.kp-facts .row {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+  border-top: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+}
+.kp-facts dt {
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+/* the spec VALUE is body copy, not display type — 15px like every other line
+   of running text on the page */
+.kp-facts dd {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(14px, 1.04vw, 17px);
+  text-align: right;
+}
+
+/* --- next project + footer --- */
+.kp-next {
+  display: grid;
+  gap: 8px;
+  padding: clamp(60px, 14vh, 160px) var(--gutter);
+  background: var(--cream);
+  transition: background 300ms var(--ease);
+}
+.kp-next:hover {
+  background: var(--blue);
+}
+.kp-next .lb {
+  font-size: 13px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.kp-next .nm {
+  font-family: var(--font-display);
+  font-size: clamp(2.2rem, 9vw, 8rem);
+  line-height: 0.96;
+  text-transform: uppercase;
+}
+.kp-next .pl {
+  font-family: var(--font-display);
+  font-style: italic;
+  /* was inheriting the root 16px — the last step off the ladder */
+  font-size: 15px;
+  color: var(--muted);
+}
+.kp-foot {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: clamp(24px, 4vh, 40px) var(--gutter) calc(28px + env(safe-area-inset-bottom, 0px));
+  font-size: 12.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+@media (max-width: 860px) {
+  .kp-cols,
+  .kp-facts {
+    grid-template-columns: 1fr;
+  }
+  .kp-double,
+  .kp-multi {
+    grid-template-columns: 1fr;
+  }
+  .kp-multi .kp-fig,
+  .kp-double .kp-fig {
+    aspect-ratio: 4 / 3;
+  }
+  .kp-lead {
+    margin-left: 0;
+  }
+}
+
+/* the whole project photo is a link into that project's page */
+.k-sp-open {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+}
+
+/* React-owned wrapper around the pinned strip (see Strip.tsx) — generates no
+   box, so the pin-spacer GSAP inserts lays out exactly as before */
+.k-strip-wrap {
+  display: contents;
+}
+
+/* ==========================================================================
+   Where-am-I rail (ScrollRail.tsx) — on every page: a track that fills as you
+   read, the percentage through the page, and the way back to the top. White +
+   blend-difference like the rest of the chrome, so it stays legible over the
+   cream, ink and blue sections alike.
+   ========================================================================== */
+
+.k-prog {
+  position: fixed;
+  left: var(--gutter);
+  /* sits just under the current-section label, so "where you are" and "how
+     far you are" read as one cluster — and it clears the page's own footer
+     line, which a bottom-anchored rail would overprint at the very end */
+  top: 50%;
+  margin-top: 22px;
+  z-index: 115;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  /* It carries its OWN backing rather than blending with the page. Blend
+     difference cannot work here twice over: this element's z-index makes it
+     its own stacking context (so children would blend against an empty group,
+     not the page), and over the coral panel and the full-bleed photographs the
+     result measured ~1.1:1 anyway. A capsule keeps the readout and its button
+     legible on cream, ink, blue, coral and photography alike. */
+  padding: 14px 9px;
+  border-radius: 999px;
+  background: rgb(23 23 22 / 0.82);
+  color: var(--paper);
+  backdrop-filter: blur(6px);
+  /* the container must NOT swallow clicks — it is a fixed box spanning the
+     gutter on every page, and the links beneath it are real */
+  pointer-events: none;
+  transition: opacity 300ms var(--ease), visibility 0s linear 300ms;
+}
+/* nothing to report on a page that doesn't scroll — visibility (not just
+   opacity) so the button also leaves the tab order */
+.k-prog.is-idle {
+  opacity: 0;
+  visibility: hidden;
+}
+/* the menu owns the screen while it is open */
+.k-menu-open .k-prog {
+  opacity: 0;
+  visibility: hidden;
+}
+.k-prog .track {
+  position: relative;
+  display: block;
+  width: 1px;
+  height: clamp(48px, 9vh, 84px);
+  /* the alpha lives in the COLOUR, not in `opacity` — an opacity group would
+     flatten the fill against the track and the bar would never appear to
+     fill at all */
+  background: rgb(250 247 241 / 0.32);
+}
+.k-prog .fill {
+  position: absolute;
+  inset: 0;
+  background: var(--paper);
+  transform: scaleY(0);
+  transform-origin: top center;
+}
+.k-prog .pct {
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  font-variant-numeric: tabular-nums;
+}
+/* inverted inside the capsule, so the one interactive control reads first */
+.k-prog .totop {
+  pointer-events: auto;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 11px 7px;
+  /* Fitts (D1): measured 29px wide. It is tall enough (89px) but a 29px-wide
+     target on a phone is a miss waiting to happen — 44 on the short axis. */
+  min-width: 44px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: inherit;
+  cursor: pointer;
+  transition: transform 200ms var(--ease), background 200ms var(--ease);
+}
+.k-prog .totop:hover {
+  transform: translateY(-2px);
+}
+.k-prog .totop .ar {
+  font-size: 13px;
+  line-height: 1;
+}
+.k-prog .totop .lb {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font-size: 10.5px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+@media (max-width: 860px) {
+  /* the rail keeps its job on phones, just tighter — and the button grows to
+     a full touch target once its label is gone */
+  .k-prog .track {
+    height: 40px;
+  }
+  .k-prog .totop {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 10px;
+  }
+  .k-prog .totop .lb {
+    display: none;
+  }
+}
+
+/* project pages put body text against the left gutter — the rail moves to the
+   empty right one there (see ScrollRail.tsx) */
+.k-prog.is-right {
+  left: auto;
+  right: var(--gutter);
+}
+
+/* ==========================================================================
+   /projects — the index page (kx-*). Same grammar as the reference's
+   proyectos page: pinned strip (ink intro → white single image → ink passage
+   → five full-screen cards → coral cierre) + a cream vertical tail. Reuses
+   the generic strip machinery (.k-strip / .k-sp / .k-media / .k-flip), so the
+   global reduced-motion and no-JS unwraps apply here too; only the page's own
+   absolutely-placed internals need their static overrides below.
+   ========================================================================== */
+
+/* --- 1 · intro (80vw, ink) — the page statement --- */
+.kx-intro {
+  width: 80vw;
+  background: var(--ink);
+  color: var(--paper);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 0 var(--gutter);
+}
+.kx-intro .lbl {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 15px;
+  opacity: 0.7;
+  margin-bottom: 4vh;
+}
+.kx-intro h1 {
+  margin: 0;
+  font-size: clamp(2.6rem, 6.4vw, 6rem);
+  font-weight: 300;
+  line-height: 1.02;
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+}
+.kx-intro h1 .ln {
+  display: block;
+}
+.kx-intro h1 .ln + .ln {
+  margin-left: 8vw;
+}
+.kx-intro h1 .accent {
+  display: block;
+  margin-left: 22vw;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 400;
+  text-transform: none;
+  font-size: 0.92em;
+}
+.kx-intro .side {
+  position: absolute;
+  right: 5vw;
+  top: 24vh;
+  width: clamp(230px, 17vw, 300px);
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.6;
+  opacity: 0.82;
+}
+
+/* --- 2 · single (96.5vw, paper) — one big flip frame --- */
+.kx-single {
+  width: 96.5vw;
+  background: var(--paper);
+}
+.kx-single .k-flip {
+  position: absolute;
+  left: 6vw;
+  top: 0;
+  width: 84vw;
+  height: 100svh;
+  margin: 0;
+  will-change: transform;
+}
+
+/* --- 3 · passage (89vw, ink) — serif lines, brightening --- */
+.kx-passage {
+  width: 89vw;
+  background: var(--ink);
+  color: var(--paper);
+  display: flex;
+  align-items: center;
+}
+.kx-passage p {
+  margin: 0 0 0 14vw;
+  max-width: 64vw;
+}
+.kx-tline {
+  display: block;
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 2.7vw, 2.7rem);
+  line-height: 1.38;
+}
+/* same gate as the tween that brightens them: below 861px nothing wires, so
+   dimming there would strand the passage at 0.2 forever */
+@media (min-width: 861px) and (prefers-reduced-motion: no-preference) {
+  .js .kx-tline {
+    opacity: 0.2;
+  }
+}
+
+/* --- 4-8 · the index cards (100vw each) --- */
+.kx-proj {
+  width: 100vw;
+  display: block;
+}
+.kx-proj.theme-cream { background: var(--cream); color: var(--ink); }
+.kx-proj.theme-slate { background: var(--slate); color: var(--ink); }
+.kx-proj.theme-blue  { background: var(--blue);  color: var(--ink); }
+.kx-proj__big {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 37vw;
+  height: 100svh;
+  margin: 0;
+}
+.kx-proj__field {
+  position: absolute;
+  left: 37vw;
+  right: 0;
+  top: 0;
+  bottom: 0;
+}
+.kx-proj__small {
+  position: absolute;
+  left: 50%;
+  top: 15vh;
+  transform: translateX(-50%);
+  width: 11vw;
+  height: 15vh;
+  margin: 0;
+}
+.kx-proj__year {
+  position: absolute;
+  left: 4vw;
+  top: 50%;
+  transform: translateY(-50%);
+  overflow: hidden;
+  display: inline-block;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 15px;
+}
+.kx-proj__year-in {
+  display: inline-block;
+}
+.kx-proj__name {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  margin: 0;
+  width: 56vw;
+  text-align: center;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(2.4rem, 4.8vw, 4.6rem);
+  line-height: 1.08;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.kx-proj__name a {
+  color: inherit;
+}
+.kx-proj__name .wh {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: top;
+  margin: 0 0.16em;
+}
+.kx-proj__name .w {
+  display: inline-block;
+}
+.kx-proj__blurb {
+  position: absolute;
+  left: 4vw;
+  bottom: 8vh;
+  width: clamp(180px, 15vw, 260px);
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.kx-proj__num {
+  position: absolute;
+  right: 5vw;
+  bottom: 8vh;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+}
+.kx-proj__place {
+  position: absolute;
+  right: 5vw;
+  top: 50%;
+  transform: translateY(-50%);
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 15px;
+}
+/* the cursor-following Explore orb — pointer devices only; everyone else
+   already has the name itself as the link */
+.kx-explore {
+  display: none;
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 4;
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--paper);
+  place-items: center;
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  will-change: transform;
+}
+@media (pointer: fine) {
+  .kx-explore {
+    display: grid;
+    opacity: 0; /* GSAP fades it in while the cursor is over the card */
+  }
+}
+
+/* --- 9 · cierre (150vw, coral) --- */
+.kx-cierre {
+  width: 150vw;
+  background: var(--coral);
+}
+.kx-cierre__frame {
+  position: absolute;
+  left: 49vw;
+  top: 18vh;
+  width: 52vw;
+  height: 64vh;
+  margin: 0;
+}
+
+/* --- the vertical tail (cream) --- */
+.kx-tail {
+  background: var(--cream);
+  color: var(--ink);
+  overflow: hidden;
+}
+/* the strip's cover rule is scoped to .k-strip and the tail sits outside it —
+   without this, next/image fill photos stretch to each frame's ratio */
+.kx-tail .k-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.kx-tail section {
+  padding-left: var(--gutter);
+  padding-right: var(--gutter);
+}
+.kx-chapter {
+  padding-top: 16vh;
+  padding-bottom: 6vh;
+  text-align: center;
+}
+.kx-chapter .kicker {
+  display: block;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 15px;
+  margin-bottom: 5vh;
+}
+.kx-chapter h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(3.4rem, 10vw, 9.5rem);
+  line-height: 0.98;
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+}
+.kx-chapter h2 .ln {
+  display: block;
+}
+.kx-chapter h2 .accent {
+  display: block;
+  font-style: italic;
+  text-transform: none;
+}
+.kx-double {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 4vw;
+  padding-top: 6vh;
+}
+.kx-double .k-media {
+  position: relative;
+  margin: 0;
+  overflow: hidden;
+}
+.kx-double .a {
+  width: 44vw;
+  height: 58vh;
+}
+.kx-double .b {
+  width: 26vw;
+  height: 40vh;
+  margin-bottom: -7vh; /* rides down into the next title, like the reference */
+  z-index: 1;
+}
+.kx-lines {
+  padding-top: 14vh;
+  padding-bottom: 10vh;
+}
+.kx-lines h3 {
+  margin: 0;
+  font-weight: 300;
+  font-size: clamp(2.4rem, 5.8vw, 5.4rem);
+  line-height: 1.04;
+  text-transform: uppercase;
+}
+.kx-lines h3 .ln {
+  display: block;
+}
+.kx-lines h3 .ln + .ln {
+  margin-left: 12vw;
+}
+.kx-lines h3 .accent {
+  display: block;
+  margin-left: 26vw;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 400;
+  text-transform: none;
+}
+.kx-cols {
+  display: flex;
+  justify-content: flex-end;
+  padding-bottom: 10vh;
+}
+.kx-cols .col {
+  max-width: 430px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 20px;
+}
+.kx-cols p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.65;
+  color: var(--muted);
+}
+.kx-cols .mail {
+  font-size: 15px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.kx-cols .k-pill {
+  background: var(--ink);
+  color: var(--paper);
+}
+.kx-center {
+  display: flex;
+  justify-content: center;
+  align-items: baseline;
+  gap: 20px;
+  padding-bottom: 12vh;
+  font-size: 13px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+.kx-center .sep {
+  opacity: 0.4;
+}
+.kx-center a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.kx-foot {
+  position: relative;
+}
+.kx-mega {
+  font-family: var(--font-display);
+  font-size: 38vw;
+  line-height: 0.78;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  margin-left: -1vw;
+  will-change: transform;
+}
+.kx-foot__cards {
+  display: flex;
+  justify-content: center;
+  gap: 6vw;
+  margin: clamp(-70px, -4vw, -40px) 0 9vh;
+  position: relative;
+  z-index: 1;
+}
+.kx-foot__cards .card {
+  width: clamp(180px, 16vw, 230px);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12.5px;
+}
+.kx-foot__cards .th {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: clamp(120px, 11vw, 155px);
+  overflow: hidden;
+}
+.kx-foot__cards .yr {
+  color: var(--muted);
+  font-family: var(--font-display);
+  font-style: italic;
+}
+.kx-foot__cards .nm {
+  font-family: var(--font-display);
+  letter-spacing: 0.1em;
+  font-size: 14.5px;
+}
+.kx-foot__cards .bl {
+  color: var(--muted);
+  line-height: 1.45;
+}
+.kx-foot__row {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 0 var(--gutter) 26px;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.kx-foot__row a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* --- unwrap: small screens, reduced motion, and no-JS all read the index as
+       a plain vertical stack; the strip's generic .k-sp unwrap handles the
+       panels, these place their absolutely-positioned internals back into
+       the flow --- */
+@media (max-width: 860px), (prefers-reduced-motion: reduce) {
+  .kx-intro .side {
+    position: static;
+    width: auto;
+    max-width: 560px;
+    margin-top: 24px;
+  }
+  .kx-single .k-flip {
+    position: relative;
+    left: auto;
+    top: auto;
+    width: 100%;
+    height: 62vh;
+  }
+  .kx-passage p {
+    margin: 0;
+    max-width: none;
+  }
+  .kx-proj__big {
+    position: relative;
+    width: 100%;
+    height: 54vh;
+  }
+  .kx-proj__field {
+    position: static;
+  }
+  .kx-proj__small {
+    display: none; /* the vertical flow needs one image, not an echo */
+  }
+  .kx-proj__year,
+  .kx-proj__name,
+  .kx-proj__blurb,
+  .kx-proj__num,
+  .kx-proj__place {
+    position: static;
+    transform: none;
+  }
+  .kx-proj__name {
+    width: auto;
+    text-align: left;
+    margin: 18px 0 6px;
+  }
+  .kx-proj__year {
+    display: block;
+    margin-top: 22px;
+  }
+  .kx-proj__blurb {
+    width: auto;
+    max-width: 560px;
+  }
+  .kx-proj__num {
+    display: none;
+  }
+  .kx-explore {
+    display: none !important;
+  }
+  .kx-cierre__frame {
+    position: relative;
+    left: auto;
+    top: auto;
+    width: 100%;
+    height: 52vh;
+  }
+  .kx-double {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 20px;
+  }
+  .kx-double .a,
+  .kx-double .b {
+    width: 100%;
+    height: 44vh;
+    margin-bottom: 0;
+  }
+  .kx-lines h3 .ln + .ln,
+  .kx-lines h3 .accent {
+    margin-left: 0;
+  }
+  .kx-cols {
+    justify-content: flex-start;
+  }
+  .kx-foot__cards {
+    flex-wrap: wrap;
+    margin-top: 20px;
+  }
+  .kx-foot__row {
+    flex-wrap: wrap;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kx-tline {
+    opacity: 1 !important;
+  }
+  /* .kx-intro's own `padding: 0 var(--gutter)` is later in the file and the
+     same specificity as the generic .k-sp unwrap, so it cancels the vertical
+     padding the stack needs — put it back, or the heading starts at y=0 under
+     the fixed wordmark */
+  .kx-intro {
+    padding: clamp(56px, 9vh, 110px) var(--gutter);
+  }
+}
+/* no-JS mirrors the same unwrap (motion never wires, positions never move) */
+html:not(.js) .kx-intro .side { position: static; width: auto; max-width: 560px; margin-top: 24px; }
+html:not(.js) .kx-single .k-flip { position: relative; left: auto; top: auto; width: 100%; height: 62vh; }
+html:not(.js) .kx-proj__big { position: relative; width: 100%; height: 54vh; }
+html:not(.js) .kx-proj__field { position: static; }
+html:not(.js) .kx-proj__small { display: none; }
+html:not(.js) .kx-proj__num { display: none; }
+html:not(.js) .kx-proj__year,
+html:not(.js) .kx-proj__name,
+html:not(.js) .kx-proj__blurb,
+html:not(.js) .kx-proj__num,
+html:not(.js) .kx-proj__place { position: static; transform: none; }
+html:not(.js) .kx-proj__name { width: auto; text-align: left; margin: 18px 0 6px; }
+html:not(.js) .kx-explore { display: none !important; }
+html:not(.js) .kx-cierre__frame { position: relative; left: auto; top: auto; width: 100%; height: 52vh; }
+
+/* Below 861px the index is a vertical stack: ProjectsIndex only wires its pin
+   at (min-width: 861px), so the track must stop being a horizontal filmstrip
+   here too. Scoped to .kx-strip — the home strip keeps its own arrangement. */
+@media (max-width: 860px) {
+  .kx-strip {
+    overflow: visible;
+    height: auto;
+  }
+  .kx-strip .k-strip-track {
+    display: block;
+    width: auto;
+  }
+  .kx-strip .k-sp {
+    width: 100vw !important;
+    height: auto;
+    min-height: auto;
+    display: block;
+    overflow: visible;
+    padding: clamp(56px, 9vh, 110px) var(--gutter);
+  }
+}
+
+/* ==========================================================================
+   /values — the studio page (kv-*). Anatomy from the reference's "conócenos":
+   a VERTICAL page, not a strip. Pinned header → pinned mission → pinned
+   full-bleed image → lines title → column pair → paired media → the three
+   values → coral gallery → coral footer.
+   ========================================================================== */
+
+.kv {
+  background: var(--paper);
+  color: var(--ink);
+  overflow: clip;
+}
+/* the strip's cover rule is scoped to .k-strip; this page sits outside it.
+   Every fill image on the page, not just the .k-media ones — the gallery
+   slides are plain figures and would otherwise stretch to the slide ratio. */
+.kv img {
+  object-fit: cover;
+}
+.kv .k-media img {
+  width: 100%;
+  height: 100%;
+}
+.kv section {
+  padding-left: var(--gutter);
+  padding-right: var(--gutter);
+}
+
+/* --- 1 · header — two display statements, offset --- */
+.kv-head {
+  position: relative;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding-top: clamp(96px, 15vh, 160px);
+  padding-bottom: clamp(40px, 8vh, 90px);
+}
+.kv-head .lbl {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 15px;
+  opacity: 0.72;
+  margin-bottom: clamp(20px, 4vh, 44px);
+}
+.kv-head h1,
+.kv-head h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(2.5rem, 6.6vw, 6.2rem);
+  line-height: 1.02;
+  text-transform: uppercase;
+  letter-spacing: 0.005em;
+  will-change: transform;
+}
+.kv-head h1 .ln,
+.kv-head h2 .ln {
+  display: block;
+}
+.kv-head h1 .ln + .ln {
+  margin-left: 3.5vw;
+}
+/* the second statement sits low and right of the first — the offset pair */
+.kv-head h2 {
+  margin-top: clamp(18px, 5vh, 56px);
+  margin-left: auto;
+  text-align: right;
+}
+.kv-head__fig {
+  position: absolute;
+  right: 8vw;
+  top: 16vh;
+  width: clamp(150px, 20vw, 290px);
+  height: clamp(110px, 15vh, 190px);
+  margin: 0;
+  overflow: hidden;
+}
+.kv-head__note {
+  position: absolute;
+  left: var(--gutter);
+  bottom: clamp(24px, 5vh, 54px);
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 14px;
+  opacity: 0.7;
+}
+
+/* --- 2 · mission — image left, paragraph right --- */
+.kv-mission,
+.kv-cols {
+  display: grid;
+  grid-template-columns: 40fr 52fr;
+  gap: clamp(24px, 5vw, 80px);
+  align-items: center;
+  min-height: 100svh;
+  padding-top: clamp(60px, 10vh, 120px);
+  padding-bottom: clamp(60px, 10vh, 120px);
+}
+.kv-mission .col-img,
+.kv-cols .col-img {
+  position: relative;
+  margin: 0;
+  width: 100%;
+  height: clamp(240px, 42vh, 420px);
+  overflow: hidden;
+}
+.kv-mission .col-txt {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.15rem, 1.9vw, 1.9rem);
+  line-height: 1.42;
+}
+.kv-mline {
+  display: block;
+}
+
+/* --- 3 · full — one held photograph --- */
+.kv-full {
+  position: relative;
+  height: 100svh;
+  padding: 0 !important;
+  overflow: hidden;
+}
+.kv-full__fig {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  overflow: hidden;
+}
+.kv-full__fig img {
+  will-change: transform;
+}
+
+/* --- 4 · lines title — third line pushed to mid-page --- */
+.kv-lines {
+  padding-top: clamp(80px, 14vh, 170px);
+  padding-bottom: clamp(40px, 7vh, 90px);
+}
+.kv-lines h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(2.2rem, 5.6vw, 5.2rem);
+  line-height: 1.04;
+  text-transform: uppercase;
+}
+.kv-lines h2 .ln {
+  display: block;
+}
+.kv-lines h2 .accent {
+  display: block;
+  margin-left: 48%; /* the reference indents the last line to half width */
+  font-style: italic;
+  text-transform: none;
+}
+
+/* --- 5 · the workshop — label + copy --- */
+.kv-cols__label {
+  margin: 0 0 18px;
+  font-family: var(--font-display);
+  font-size: clamp(1.05rem, 1.5vw, 1.45rem);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  line-height: 1.3;
+}
+.kv-cols__label span {
+  display: block;
+}
+.kv-cols .col-txt p {
+  margin: 0;
+  max-width: 46ch;
+  font-size: 15px;
+  line-height: 1.7;
+  color: var(--muted);
+}
+
+/* --- 6 · double — a wide frame and a narrow one --- */
+.kv-double {
+  display: flex;
+  align-items: stretch;
+  gap: clamp(16px, 3vw, 48px);
+  padding-top: clamp(30px, 6vh, 80px);
+  padding-bottom: clamp(60px, 10vh, 130px);
+}
+.kv-double .k-media {
+  position: relative;
+  margin: 0;
+  height: clamp(280px, 55vh, 560px);
+  overflow: hidden;
+}
+.kv-double .wide {
+  flex: 0 0 48vw;
+}
+.kv-double .narrow {
+  flex: 1 1 auto;
+}
+
+/* --- 7 · the three values --- */
+.kv-cols--values {
+  grid-template-columns: 40fr 52fr;
+  align-items: start;
+  min-height: 0;
+}
+.kv-cols--values .col-txt {
+  grid-column: 2;
+}
+.kv-detail {
+  margin: 0 0 clamp(40px, 7vh, 88px) !important;
+}
+.kv-values {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(34px, 6vh, 70px);
+}
+.kv-value {
+  display: grid;
+  grid-template-columns: 3.2em 1fr;
+  gap: clamp(10px, 1.4vw, 22px);
+  align-items: baseline;
+}
+.kv-value .n {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 15px;
+  color: var(--muted);
+}
+.kv-value h3 {
+  margin: 0 0 10px;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(1.9rem, 3.6vw, 3.4rem);
+  line-height: 1.04;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  grid-column: 2;
+}
+.kv-value .wh {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: top;
+}
+.kv-value .w {
+  display: inline-block;
+}
+.kv-value > p {
+  grid-column: 2;
+  margin: 0;
+  max-width: 44ch;
+  font-size: 15px;
+  line-height: 1.7;
+  color: var(--muted);
+}
+
+/* --- 8 · coral pretitle --- */
+.kv-pretitle {
+  background: var(--coral);
+  color: var(--ink);
+  padding-top: clamp(80px, 13vh, 160px);
+  padding-bottom: clamp(30px, 5vh, 60px);
+}
+.kv-pretitle .kicker {
+  display: block;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 15px;
+  margin-bottom: clamp(20px, 4vh, 46px);
+}
+.kv-pretitle h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(2.6rem, 7vw, 6.4rem);
+  line-height: 1.02;
+  text-transform: uppercase;
+}
+.kv-pretitle h2 .ln {
+  display: block;
+}
+.kv-pretitle h2 .accent {
+  display: block;
+  margin-left: 26%;
+  font-style: italic;
+  text-transform: none;
+}
+
+/* --- 9 · coral gallery — a track that slides as you pass it --- */
+.kv-gal {
+  background: var(--coral);
+  padding: clamp(20px, 4vh, 50px) 0 clamp(60px, 10vh, 130px) !important;
+  overflow: clip; /* never a scroll container — see .k-strip for why */
+}
+.kv-gal__track {
+  display: flex;
+  gap: clamp(14px, 2.4vw, 38px);
+  width: max-content;
+  will-change: transform;
+}
+.kv-gal__slide {
+  position: relative;
+  flex: 0 0 auto;
+  margin: 0;
+  width: clamp(280px, 74vw, 1060px);
+  height: clamp(220px, 58vh, 520px);
+  overflow: hidden;
+}
+
+/* --- 10 · coral footer --- */
+.kv-foot {
+  position: relative;
+  background: var(--coral);
+  color: var(--ink);
+  overflow: hidden;
+}
+.kv-foot__row {
+  display: flex;
+  justify-content: center;
+  align-items: baseline;
+  gap: 20px;
+  padding: 0 var(--gutter) clamp(30px, 6vh, 70px);
+  font-size: 13px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+.kv-foot__row .sep {
+  opacity: 0.45;
+}
+.kv-foot__row a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.kv-mega {
+  font-family: var(--font-display);
+  font-size: 38vw;
+  line-height: 0.78;
+  white-space: nowrap;
+  margin-left: -1vw;
+  will-change: transform;
+}
+.kv-foot__cards {
+  display: flex;
+  justify-content: center;
+  gap: 6vw;
+  margin: clamp(-70px, -4vw, -40px) 0 clamp(40px, 8vh, 90px);
+  position: relative;
+  z-index: 1;
+}
+.kv-foot__cards .card {
+  width: clamp(180px, 16vw, 230px);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12.5px;
+}
+.kv-foot__cards .th {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: clamp(120px, 11vw, 155px);
+  overflow: hidden;
+}
+.kv-foot__cards .yr {
+  font-family: var(--font-display);
+  font-style: italic;
+  opacity: 0.75;
+}
+.kv-foot__cards .nm {
+  font-family: var(--font-display);
+  letter-spacing: 0.1em;
+  font-size: 14.5px;
+}
+.kv-foot__cards .bl {
+  line-height: 1.45;
+  opacity: 0.8;
+}
+.kv-foot__end {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 0 var(--gutter) 26px;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.kv-foot__end a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* --- small screens: one column, no offsets, nothing held --- */
+@media (max-width: 860px) {
+  .kv-mission,
+  .kv-cols,
+  .kv-cols--values {
+    grid-template-columns: 1fr;
+    min-height: 0;
+  }
+  .kv-cols--values .col-txt {
+    grid-column: 1;
+  }
+  .kv-head h1 .ln + .ln {
+    margin-left: 0;
+  }
+  .kv-head h2 {
+    margin-left: 0;
+    text-align: left;
+  }
+  .kv-head__fig {
+    position: static;
+    width: 100%;
+    height: 30vh;
+    margin-top: 24px;
+  }
+  .kv-lines h2 .accent,
+  .kv-pretitle h2 .accent {
+    margin-left: 0;
+  }
+  .kv-double {
+    flex-direction: column;
+  }
+  .kv-double .wide,
+  .kv-double .narrow {
+    flex: 0 0 auto;
+    height: 42vh;
+  }
+  .kv-value {
+    grid-template-columns: 1fr;
+  }
+  .kv-value h3,
+  .kv-value > p {
+    grid-column: 1;
+  }
+  .kv-foot__cards {
+    flex-wrap: wrap;
+    margin-top: 20px;
+  }
+  .kv-foot__end {
+    flex-wrap: wrap;
+  }
+}
+
+/* below 861px the brightening tween never wires (its pin is desktop-only),
+   so the copy must never start dimmed there */
+@media (max-width: 860px) {
+  .kv-mline {
+    opacity: 1 !important;
+  }
+}
+
+/* reduced motion + no-JS: nothing is pinned or dimmed, the gallery is a
+   normal horizontal scroller the reader drives themselves */
+@media (prefers-reduced-motion: reduce) {
+  .kv-mline {
+    opacity: 1 !important;
+  }
+  .kv-gal {
+    overflow-x: auto;
+  }
+  .kv-gal__track {
+    padding: 0 var(--gutter);
+  }
+}
+html:not(.js) .kv-gal {
+  overflow-x: auto;
+}
+html:not(.js) .kv-gal__track {
+  padding: 0 var(--gutter);
+}
+
+/* ==========================================================================
+   Contact dialog (k-cm) — a white card over a dimmed page, opened from the
+   Contact link in the rail and the menu, from the menu's Enquire pill, and
+   from anywhere else via `new Event("kar:contact")`. It arrives in stages;
+   under reduced motion it is simply there.
+   ========================================================================== */
+
+.k-cm {
+  position: fixed;
+  inset: 0;
+  z-index: 300; /* above the menu overlay (200) */
+  display: grid;
+  place-items: center;
+  padding: clamp(16px, 4vh, 48px) var(--gutter);
+}
+/* the veil is a real button so a click outside dismisses — and so the only
+   thing behind the card in the a11y tree is a labelled control, not a div */
+.k-cm__veil {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  padding: 0;
+  background: rgba(18, 17, 16, 0.62);
+  cursor: pointer;
+}
+.k-cm__card {
+  position: relative;
+  width: min(720px, 100%);
+  max-height: 92svh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--paper);
+  color: var(--ink);
+  border-radius: 22px;
+  padding: clamp(30px, 4.4vw, 56px) clamp(24px, 4vw, 60px) clamp(26px, 3.6vw, 46px);
+  text-align: center;
+  will-change: transform, clip-path;
+}
+.k-cm__x {
+  position: absolute;
+  top: clamp(14px, 2vw, 26px);
+  right: clamp(14px, 2vw, 26px);
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+  border-radius: 50%;
+  transition: background 200ms var(--ease);
+}
+.k-cm__x:hover {
+  background: rgba(18, 17, 16, 0.07);
+}
+.k-cm__kicker {
+  display: block;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 15px;
+  opacity: 0.72;
+}
+.k-cm__title {
+  margin: clamp(10px, 1.6vh, 18px) 0 clamp(24px, 4vh, 44px);
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(1.9rem, 4.4vw, 3.3rem);
+  line-height: 1.06;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+}
+.k-cm__title span {
+  display: block;
+}
+
+/* --- fields: a real <label> that floats, never a placeholder standing in
+       for one — the rule under each input is the whole visual --- */
+.k-cm__form {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(14px, 2.4vh, 26px);
+  text-align: left;
+}
+.k-cm__field {
+  position: relative;
+  display: block;
+}
+.k-cm__field input,
+.k-cm__field textarea {
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid rgba(18, 17, 16, 0.35);
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font-family: var(--font-body);
+  font-size: clamp(1rem, 1.5vw, 1.3rem);
+  padding: 22px 0 10px;
+  transition: border-color 200ms var(--ease);
+}
+.k-cm__field textarea {
+  resize: vertical;
+  min-height: 64px;
+}
+.k-cm__field input:focus,
+.k-cm__field textarea:focus {
+  outline: none;
+  border-bottom-color: var(--ink);
+}
+.k-cm__field .lbl {
+  position: absolute;
+  left: 0;
+  top: 20px;
+  font-size: clamp(1rem, 1.5vw, 1.3rem);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: rgba(18, 17, 16, 0.55);
+  pointer-events: none;
+  transform-origin: left top;
+  transition: transform 240ms var(--ease), color 240ms var(--ease);
+}
+/* :placeholder-shown is the "empty" test — every field carries a blank
+   placeholder purely so this works */
+.k-cm__field input:focus + .lbl,
+.k-cm__field textarea:focus + .lbl,
+.k-cm__field input:not(:placeholder-shown) + .lbl,
+.k-cm__field textarea:not(:placeholder-shown) + .lbl {
+  transform: translateY(-19px) scale(0.62);
+  color: var(--muted);
+}
+.k-cm__field.is-area .lbl {
+  max-width: 100%;
+}
+
+.k-cm__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: clamp(16px, 3vw, 36px);
+  margin-top: clamp(6px, 1.4vh, 14px);
+}
+.k-cm__note {
+  margin: 0;
+  max-width: 42ch;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+.k-cm__card .k-pill.is-ink {
+  flex: 0 0 auto;
+  background: var(--ink);
+  color: var(--paper);
+}
+
+@media (max-width: 560px) {
+  .k-cm__card {
+    border-radius: 16px;
+    text-align: left;
+  }
+  .k-cm__row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+/* reduced motion: the staged timeline never runs, so nothing may start
+   hidden — the GSAP `from` values would otherwise never be cleared */
+@media (prefers-reduced-motion: reduce) {
+  .k-cm__veil,
+  .k-cm__card,
+  .k-cm__stage {
+    opacity: 1 !important;
+    transform: none !important;
+    clip-path: none !important;
+  }
+}
+
+/* ==========================================================================
+   Launch layer — the pages and states the site was missing: 404, route error,
+   route loading, legal, and the contact dialog's consent / error / outcome UI.
+   ========================================================================== */
+
+/* screen-reader-only, for status text that must be announced but not seen */
+.k-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* --- 404 / error: one shared "full stop" layout ------------------------- */
+.k-stop {
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: clamp(16px, 2.4vh, 26px);
+  padding: clamp(96px, 14vh, 150px) var(--gutter) clamp(48px, 8vh, 100px);
+  background: var(--paper);
+  color: var(--ink);
+}
+.k-stop__code {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 15px;
+  opacity: 0.72;
+}
+.k-stop__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(2.4rem, 7vw, 6.4rem);
+  line-height: 1.02;
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+}
+.k-stop__title span {
+  display: block;
+}
+.k-stop__title span + span {
+  margin-left: 5vw;
+}
+.k-stop__title em {
+  display: block;
+  margin-left: 14vw;
+  font-style: italic;
+  text-transform: none;
+}
+.k-stop__copy {
+  margin: 0;
+  max-width: 46ch;
+  font-size: 15px;
+  line-height: 1.7;
+  color: var(--muted);
+}
+.k-stop__links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: clamp(14px, 2.4vw, 30px);
+  margin-top: clamp(8px, 1.6vh, 18px);
+  font-size: 13px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.k-stop__links a:not(.k-pill):hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.k-stop__links .k-pill.is-ink {
+  background: var(--ink);
+  color: var(--paper);
+}
+.k-stop__recent {
+  list-style: none;
+  margin: clamp(24px, 5vh, 54px) 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: clamp(18px, 3vw, 44px);
+  border-top: 1px solid rgba(18, 17, 16, 0.14);
+  padding-top: clamp(16px, 3vh, 30px);
+}
+.k-stop__recent a {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.k-stop__recent .nm {
+  font-family: var(--font-display);
+  font-size: clamp(1rem, 1.5vw, 1.25rem);
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+.k-stop__recent .pl {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 13px;
+  color: var(--muted);
+}
+.k-stop__recent a:hover .nm {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.k-stop__digest {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+.k-stop__digest code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* --- route loading: shows only if the wait EARNS it ---------------------- */
+.k-boot {
+  position: fixed;
+  inset: 0;
+  z-index: 250;
+  display: grid;
+  place-content: center;
+  gap: 20px;
+  justify-items: center;
+  background: var(--paper);
+  /* 220ms of nothing: a fast navigation never flashes this at all */
+  opacity: 0;
+  animation: k-boot-in 240ms var(--ease) 220ms forwards;
+}
+.k-boot__mark {
+  font-family: var(--font-body);
+  font-weight: 400;
+  font-size: 15px;
+  letter-spacing: 0.5em;
+  text-indent: 0.5em;
+}
+.k-boot__bar {
+  display: block;
+  width: clamp(120px, 18vw, 220px);
+  height: 1px;
+  background: rgba(18, 17, 16, 0.16);
+  overflow: hidden;
+}
+.k-boot__bar i {
+  display: block;
+  width: 40%;
+  height: 100%;
+  background: var(--ink);
+  animation: k-boot-sweep 1.1s ease-in-out infinite;
+}
+@keyframes k-boot-in {
+  to {
+    opacity: 1;
+  }
+}
+@keyframes k-boot-sweep {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(350%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .k-boot {
+    animation: none;
+    opacity: 1;
+  }
+  .k-boot__bar i {
+    animation: none;
+    width: 100%;
+  }
+}
+
+/* --- legal pages -------------------------------------------------------- */
+.k-legal {
+  max-width: 74ch;
+  margin: 0 auto;
+  padding: clamp(96px, 14vh, 160px) var(--gutter) clamp(56px, 9vh, 110px);
+  background: var(--paper);
+  color: var(--ink);
+}
+.k-legal .lbl {
+  display: block;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 15px;
+  opacity: 0.72;
+  margin-bottom: clamp(14px, 2.4vh, 26px);
+}
+.k-legal h1 {
+  margin: 0 0 clamp(14px, 2.4vh, 24px);
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(2.1rem, 5vw, 3.6rem);
+  line-height: 1.05;
+  text-transform: uppercase;
+}
+.k-legal .lede {
+  margin: 0 0 clamp(30px, 5vh, 56px);
+  font-family: var(--font-display);
+  font-size: clamp(1.05rem, 1.7vw, 1.45rem);
+  line-height: 1.5;
+}
+.k-legal h2 {
+  margin: clamp(28px, 5vh, 50px) 0 10px;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(1.15rem, 1.9vw, 1.6rem);
+  letter-spacing: 0.02em;
+}
+.k-legal p {
+  margin: 0 0 12px;
+  font-size: 15px;
+  line-height: 1.75;
+  color: var(--muted);
+}
+.k-legal code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.92em;
+}
+.k-legal .lnk,
+.k-legal a:not(.lnk) {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.k-legal__foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 14px;
+  margin-top: clamp(44px, 8vh, 90px);
+  padding-top: clamp(16px, 3vh, 28px);
+  border-top: 1px solid rgba(18, 17, 16, 0.14);
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+/* --- contact dialog: consent, errors, outcomes -------------------------- */
+/* honeypot: out of sight, out of the a11y tree, out of the tab order */
+.k-cm__pot {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.k-cm__ok,
+.k-cm__warn {
+  margin: 0 0 clamp(14px, 2.4vh, 24px);
+  padding: 12px 16px;
+  border-radius: 10px;
+  font-size: 13.5px;
+  line-height: 1.6;
+  text-align: left;
+}
+.k-cm__ok {
+  background: rgba(30, 156, 143, 0.12);
+  color: #0f5f57; /* 5.6:1 on the tint — the teal token itself is 2.6:1 */
+}
+.k-cm__warn {
+  background: rgba(228, 87, 76, 0.13);
+  color: #8e2a22; /* 6.2:1 on the tint */
+}
+.k-cm__ok a,
+.k-cm__warn a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.k-cm__field .err {
+  display: block;
+  margin-top: 6px;
+  font-family: var(--font-body);
+  font-style: normal;
+  font-size: 12.5px;
+  color: #8e2a22;
+}
+.k-cm__field input[aria-invalid="true"],
+.k-cm__field textarea[aria-invalid="true"] {
+  border-bottom-color: #8e2a22;
+}
+.k-cm__consent {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  max-width: 42ch;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--muted);
+  cursor: pointer;
+}
+.k-cm__consent input {
+  flex: 0 0 auto;
+  /* 18px box inside a 44px hit area — the label carries the rest of the target */
+  width: 18px;
+  height: 18px;
+  margin: 1px 0 0;
+  accent-color: var(--ink);
+}
+.k-cm__consent a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.k-cm__card .k-pill[disabled] {
+  opacity: 0.55;
+  cursor: progress;
+}
+
+/* --- focus rings: one visible treatment for everything interactive ------ */
+:where(a, button, input, textarea, select, [tabindex]):focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+  border-radius: 3px;
+}
+/* on ink/coral fields the ink ring disappears — use paper there */
+:where(.k-sp-manifesto, .k-sp-passage, .kx-intro, .kx-passage, .kv-full, .k-menu)
+  :where(a, button, input, [tabindex]):focus-visible {
+  outline-color: var(--paper);
+}
+
+/* ==========================================================================
+   Cross-document View Transitions — page changes GLIDE instead of flashing.
+   Navigation between pages is deliberately full-document (plain <a>), so the
+   stable MPA @view-transition applies; browsers without it simply navigate.
+   Gated behind no-preference: reduced-motion users get an instant swap.
+   ========================================================================== */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+  ::view-transition-old(root) {
+    animation: k-vt-out 240ms var(--ease) both;
+  }
+  ::view-transition-new(root) {
+    animation: k-vt-in 420ms var(--ease) both;
+  }
+}
+@keyframes k-vt-out {
+  to {
+    opacity: 0;
+    transform: translateY(-1.2vh);
+  }
+}
+@keyframes k-vt-in {
+  from {
+    opacity: 0;
+    transform: translateY(1.2vh);
+  }
+}
+
+/* ==========================================================================
+   .nb — the normalisboring.es project layout (Dilijan Ridge only).
+   Every number below was read off their La Solana / Rúa Pexegueiro pages:
+   at 1440 the root is 15px and the scale is
+     statement 6.5rem/1.0 (ls −0.0127em) · chapter name 12rem/1.225 ·
+     intro trio 1.65rem italic / 3rem upper / 1.65rem ·
+     big text 1.65rem/2.2rem · normal text 1rem/1.4rem · gutter 24.75px ·
+     section rhythm 12rem / 9rem / 6rem / 1.6rem
+   and at 390 the root grows to 16.7px with statement 2.2rem, chapter name
+   2.9rem, big 1rem/1.3rem, normal 0.8rem/1.1rem, gutter 12.5px. Grounds are
+   beige #ECE4DA and black; text is black on beige, white on black; every
+   weight is 400. Fonts: Playfair stands in for Juana (display serif),
+   Instrument Serif for Editorial New Ultralight (the trio), Poppins for Izmir.
+   ========================================================================== */
+.nb {
+  --nb-rem: 15px;
+  --nb-beige: #ece4da;
+  --nb-blue: #c7d7e9;
+  --nb-black: #000;
+  --nb-gutter: 24.75px;
+  --nb-st: 6.5; /* statement, in units of --nb-rem */
+  --nb-big: 12; /* chapter name */
+  --nb-trio-t: 3;
+  --nb-trio-k: 1.65;
+  --nb-txt-big: 1.65;
+  --nb-txt-big-lh: 2.2;
+  --nb-txt: 1;
+  --nb-txt-lh: 1.4;
+  --nb-pad-xl: 12rem;
+  --nb-pad-l: 9rem;
+  --nb-pad-m: 6rem;
+  --nb-pad-s: 1.6rem;
+  font-size: var(--nb-rem);
+  background: var(--nb-beige);
+  color: var(--nb-black);
+}
+@media (max-width: 860px) {
+  .nb {
+    --nb-rem: 16.7px;
+    --nb-gutter: 12.5px;
+    --nb-st: 2.2;
+    --nb-big: 2.9;
+    --nb-trio-t: 1.75;
+    --nb-trio-k: 1;
+    --nb-txt-big: 1;
+    --nb-txt-big-lh: 1.3;
+    --nb-txt: 0.8;
+    --nb-txt-lh: 1.1;
+    --nb-pad-xl: 6rem;
+    --nb-pad-l: 4.5rem;
+    --nb-pad-m: 3rem;
+  }
+}
+/* the KAR bar sits on the beige instead of paper */
+.nb .kp-bar {
+  background: var(--nb-beige);
+}
+
+/* --- hero: a full-viewport photograph, one caption, the cue --- */
+/* Hero, measured off normalisboring.es/rua-pexegueiro/ at 1440×900:
+     header      1440×901, bg rgb(199,215,233) — exactly our --nb-blue
+     photograph  485,269  471×331  → x 33.7%, 32.7vw wide, ~1.42:1
+     wordmark    238,313  964×271  → x 16.5%, 66.9vw — TWICE the photo's width
+     blend       mix-blend-mode: difference, z-index 1, absolute
+     caption     25px editorial, centred, just under the photo
+     cue         15px, centred, y 855
+   The photograph is deliberately SMALL and the wordmark twice as wide, so the
+   letters run past it on both sides: over the pale blue they resolve dark, and
+   where they cross the photo they invert it. That contrast IS the device. */
+.nb-hero {
+  position: relative;
+  display: grid;
+  /* the full viewport: there is no bar above this any more — Chrome's fixed
+     wordmark and Menu pill sit over the hero's own top edge, as on the
+     reference, where the header module measures 1440×901 */
+  min-height: 100svh;
+  grid-template-rows: 1fr auto auto;
+  justify-items: center;
+  align-items: center;
+  /* fallbacks throughout .nb-hero*: the hero also mounts on the ORIGINAL
+     template (heroStyle: "nb"), where no .nb ancestor defines the tokens */
+  background: var(--nb-blue, #c7d7e9);
+}
+.nb-hero__title {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  /* the reference's wrapper carries z-index 1; the blend still resolves against
+     the hero's backdrop because .nb-hero is positioned but sets no z-index of
+     its own, so it opens no stacking context to trap the difference against */
+  z-index: 1;
+  width: 92vw;
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  /* 15vw put the longest line at 44.4vw against a 34vw photo — only 1.31×, so
+     the letters barely cleared the frame and the device did not read. The
+     reference's wordmark is about twice the photo's width; 21.5vw lands the
+     long line near 64vw, so both lines overrun the photo on both sides. */
+  font-size: clamp(2.2rem, 21.5vw, 21rem);
+  line-height: 0.86;
+  letter-spacing: -0.013em;
+  text-align: center;
+  text-transform: uppercase;
+  /* white + difference: dark over the pale blue, inverted over the photo */
+  color: #fff;
+  mix-blend-mode: difference;
+  /* it sits over the photograph — never eat a click meant for the image */
+  pointer-events: none;
+  /* the resting value the load sweep animates TO. Negative, so the clip never
+     shaves a descender; GSAP needs both endpoints to have the same arity. */
+  clip-path: inset(-12% -4% -12% -4%);
+}
+.nb-hero__title .ln {
+  display: block;
+}
+/* the reference's own lockup runs its LONGEST line largest ("RÚA" small over
+   a huge "PEXEGUEIRO"). The view marks that word .is-lead; every other line
+   sits at 0.72em. Keyed on the word, not its position — `:last-child` held
+   for DILIJAN RIDGE only by luck and inverted on SARYAN 12, where the "12"
+   took the full size and never cleared the photograph. */
+.nb-hero__title .ln:not(.is-lead) {
+  font-size: 0.72em;
+}
+/* THE HERO STAYS; THE NEXT PART SLIDES UP OVER IT. User: "this part stay and
+   next part after scroll must come and procedurally take viewpoint go to top".
+   Sticky must sit on the element whose PARENT is the whole page: on the nb
+   variant the hero is itself the <header> under the article, but on the
+   heroStyle branch it is a div inside `header.kp-head`, and a sticky child of
+   a same-height parent never sticks. So it goes on that header (guarded by
+   :has, so the original template's header is untouched). Everything after
+   it paints above (z 2 > the wordmark's z 1) and gets the page's ground —
+   via :where, at zero specificity, so a dark chapter keeps its own ink. */
+header.nb-hero,
+.kp-head:has(> .nb-hero) {
+  position: sticky;
+  top: 0;
+}
+header.nb-hero ~ *,
+.kp-head:has(> .nb-hero) ~ * {
+  position: relative;
+  z-index: 2;
+}
+/* the WHOLE selector inside :where — `.kp-head:has(> .nb-hero) ~ :where(*)`
+   still carries (0,2,0) from the :has() part, which TIED `.kp-ch.is-dark` and
+   won by source order: measured, Sevan's dark chapter had gone paper. Now
+   (0,0,0), so any element with a background rule of its own keeps it. */
+:where(header.nb-hero ~ *, .kp-head:has(> .nb-hero) ~ *) {
+  background-color: inherit;
+}
+.nb-hero__img {
+  position: relative;
+  /* 32.7vw, capped so it cannot outgrow the wordmark on a wide screen */
+  width: min(34vw, 660px);
+  aspect-ratio: 1.42 / 1;
+  min-height: 0;
+  overflow: hidden;
+}
+.nb-hero__cap {
+  margin: 0;
+  padding: calc(var(--nb-rem, 15px) * 1.6) var(--nb-gutter, 24.75px) 0;
+  font-family: var(--font-editorial), "Instrument Serif", Georgia, serif;
+  font-size: calc(var(--nb-rem, 15px) * var(--nb-trio-k, 1.65));
+  line-height: 1.33;
+  text-align: center;
+}
+.nb-hero__cue {
+  display: block;
+  padding: calc(var(--nb-rem, 15px) * 1.2) var(--nb-gutter, 24.75px) calc(var(--nb-rem, 15px) * 1.6);
+  font-family: var(--font-editorial), "Instrument Serif", Georgia, serif;
+  font-size: var(--nb-rem, 15px);
+  text-align: center;
+  opacity: 0.8;
+}
+
+/* --- section rhythm --- */
+.nb-open,
+.nb-ch {
+  display: grid;
+  /* minmax(0, 1fr), not the implicit `auto`: an auto track sizes to its
+     children's max-content, and the gallery strip's is six 919px frames —
+     measured, it stretched the whole chapter to 5634px and put the 6/4 pair
+     at 3370 + 2247 wide. A 0-minimum track lets the strip scroll instead. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  padding: var(--nb-pad-m) 0 0;
+}
+.nb-gal {
+  min-width: 0;
+}
+.nb-ch.is-dark {
+  background: var(--nb-black);
+  color: #fff;
+}
+.nb-ch.is-dark .kp-facts .ttl,
+.nb-ch.is-dark .kp-facts dt {
+  color: rgba(255, 255, 255, 0.6);
+}
+.nb-ch.is-dark .kp-facts dd {
+  color: #fff;
+}
+.nb .kp-full {
+  margin-bottom: var(--nb-pad-s);
+}
+@media (max-width: 860px) {
+  /* the full-bleed frame turns portrait on a phone (375 / 500 measured) */
+  .nb .kp-full {
+    aspect-ratio: 3 / 4;
+  }
+}
+
+/* --- statement: 6.5rem, uppercase, lines alternating alignment --- */
+.nb-st {
+  display: grid;
+  margin: 0;
+  padding: 0 var(--nb-gutter) var(--nb-pad-xl);
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: calc(var(--nb-rem) * var(--nb-st));
+  line-height: 1;
+  letter-spacing: -0.0127em;
+  text-transform: uppercase;
+}
+.nb-st .ln {
+  display: block;
+  width: 100%;
+}
+.nb-st .ln.is-right {
+  text-align: right;
+}
+.nb-st .ln.is-half {
+  width: 50%;
+  justify-self: end;
+}
+@media (max-width: 860px) {
+  /* the right-aligned closing line survives on a phone; the half row does not */
+  .nb-st .ln.is-half {
+    width: 100%;
+  }
+}
+
+/* --- chapter head: the trio, then the name huge and centred --- */
+.nb-chhead {
+  display: grid;
+  gap: calc(var(--nb-rem) * 4);
+  padding: var(--nb-pad-l) var(--nb-gutter) var(--nb-pad-m);
+}
+.nb-trio {
+  display: grid;
+  justify-items: start;
+  gap: calc(var(--nb-rem) * 0.4);
+  font-family: var(--font-editorial), "Instrument Serif", Georgia, serif;
+}
+.nb-trio__k {
+  font-style: italic;
+  font-size: calc(var(--nb-rem) * var(--nb-trio-k));
+  line-height: 1.33;
+}
+.nb-trio__t {
+  font-size: calc(var(--nb-rem) * var(--nb-trio-t));
+  line-height: 1.17;
+  text-transform: uppercase;
+}
+.nb-trio__n {
+  font-size: calc(var(--nb-rem) * var(--nb-trio-k));
+  line-height: 1.33;
+}
+.nb-big {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: calc(var(--nb-rem) * var(--nb-big));
+  line-height: 1.225;
+  letter-spacing: -0.0069em;
+  text-transform: uppercase;
+  text-align: center;
+}
+.nb-big .ln {
+  display: block;
+}
+
+/* --- text: right-hand column, two tiers --- */
+.nb-text {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 0 var(--nb-gutter) var(--nb-pad-xl);
+}
+.nb-text__col {
+  grid-column: 2;
+  min-width: 0;
+}
+.nb-text p {
+  margin: 0 0 1em;
+  font-family: var(--font-body);
+  font-weight: 400;
+  text-wrap: pretty;
+}
+.nb-text p:last-child {
+  margin-bottom: 0;
+}
+.nb-text.is-big p {
+  font-size: calc(var(--nb-rem) * var(--nb-txt-big));
+  line-height: calc(var(--nb-rem) * var(--nb-txt-big-lh));
+}
+.nb-text.is-normal .nb-text__col {
+  /* the normal tier sits in a 4/12 column, not the whole half */
+  max-width: calc(var(--nb-rem) * 30);
+}
+.nb-text.is-normal p {
+  font-size: calc(var(--nb-rem) * var(--nb-txt));
+  line-height: calc(var(--nb-rem) * var(--nb-txt-lh));
+}
+.nb-text .nb-text__h {
+  margin: 0 0 calc(var(--nb-rem) * 1.2);
+  font-size: calc(var(--nb-rem) * var(--nb-txt));
+  line-height: calc(var(--nb-rem) * var(--nb-txt-lh));
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+@media (max-width: 860px) {
+  .nb-text {
+    grid-template-columns: 1fr;
+  }
+  .nb-text__col {
+    grid-column: 1;
+  }
+  .nb-text.is-normal .nb-text__col {
+    max-width: none;
+  }
+}
+
+/* --- pair: 6/4, one shared height --- */
+.nb-pair {
+  display: grid;
+  /* the reference's pair is col-6 + col-4 of a 12-column row — 683 + 448 of
+     1390 at 1440 — with the last two columns left empty, so the pair sits
+     off the right edge rather than filling the width */
+  grid-template-columns: 6fr 4fr 2fr;
+  gap: var(--nb-pad-s);
+  height: clamp(294px, 56.25vw, 810px);
+  padding: 0 var(--nb-gutter);
+  margin-bottom: var(--nb-pad-m);
+}
+.nb-pair .kp-fig {
+  height: 100%;
+}
+@media (max-width: 860px) {
+  .nb-pair {
+    gap: 12px;
+    height: clamp(220px, 75vw, 300px);
+  }
+}
+
+/* --- pretitle: "(Details)" then the title at statement size --- */
+.nb-pre {
+  display: grid;
+  gap: calc(var(--nb-rem) * 1.2);
+  padding: 0 0 var(--nb-pad-m);
+}
+.nb-pre__lb {
+  padding: 0 var(--nb-gutter);
+  font-family: var(--font-editorial), "Instrument Serif", Georgia, serif;
+  font-size: calc(var(--nb-rem) * var(--nb-trio-k));
+  line-height: 1.33;
+}
+.nb-pre .nb-pre__t {
+  padding-bottom: 0;
+}
+
+/* --- featured cards: three, staggered, image + title + body --- */
+.nb-cards {
+  padding: var(--nb-pad-l) 0 var(--nb-pad-xl);
+  background: var(--nb-black);
+  color: #fff;
+}
+.nb-ch.is-dark .nb-cards {
+  background: var(--nb-beige);
+  color: var(--nb-black);
+}
+.nb-cards__grid {
+  display: grid;
+  grid-template-columns: 4fr 6fr 5fr;
+  gap: var(--nb-pad-s);
+  padding: 0 var(--nb-gutter);
+  align-items: start;
+}
+.nb-card {
+  margin: 0;
+}
+/* their masonry, read straight off the layout: the first card starts 180px
+   down, the middle one at the top, the third 90px down */
+.nb-card:nth-child(1) {
+  margin-top: calc(var(--nb-rem) * 12);
+}
+.nb-card:nth-child(3) {
+  margin-top: calc(var(--nb-rem) * 6);
+}
+.nb-card__img {
+  position: relative;
+  aspect-ratio: 955 / 810;
+  overflow: hidden;
+}
+.nb-card:nth-child(2) .nb-card__img {
+  aspect-ratio: 1112 / 810;
+}
+.nb-card__t {
+  margin: calc(var(--nb-rem) * 1.6) 0 calc(var(--nb-rem) * 0.8);
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: calc(var(--nb-rem) * 2.25);
+  line-height: 1.2;
+}
+.nb-card__p {
+  margin: 0;
+  max-width: calc(var(--nb-rem) * 22);
+  font-family: var(--font-body);
+  font-size: calc(var(--nb-rem) * var(--nb-txt));
+  line-height: calc(var(--nb-rem) * var(--nb-txt-lh));
+}
+@media (max-width: 860px) {
+  .nb-cards__grid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .nb-card:nth-child(1) {
+    margin-top: calc(var(--nb-rem) * 6);
+  }
+  .nb-card:nth-child(3) {
+    grid-column: 2;
+    margin-top: 0;
+  }
+  .nb-card__t {
+    font-size: calc(var(--nb-rem) * 1.4);
+  }
+}
+@media (max-width: 560px) {
+  .nb-cards__grid {
+    grid-template-columns: 1fr;
+  }
+  .nb-card:nth-child(1),
+  .nb-card:nth-child(3) {
+    grid-column: 1;
+    margin-top: 0;
+  }
+}
+
+/* --- gallery: a horizontal strip of 16:9 frames --- */
+.nb-gal {
+  padding: var(--nb-pad-m) 0 var(--nb-pad-xl);
+}
+.nb-gal__track {
+  display: flex;
+  gap: var(--nb-pad-s);
+  padding: 0 var(--nb-gutter);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+  cursor: grab;
+}
+.nb-gal__track::-webkit-scrollbar {
+  display: none;
+}
+.nb-gal__track.is-drag {
+  cursor: grabbing;
+  scroll-snap-type: none;
+  user-select: none;
+}
+.nb-gal__item {
+  position: relative;
+  flex: 0 0 auto;
+  width: min(919px, 64vw);
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  scroll-snap-align: start;
+}
+.nb-gal__item img {
+  pointer-events: none; /* the drag owns the pointer */
+}
+@media (max-width: 860px) {
+  .nb-gal__item {
+    width: 84vw;
+  }
+}
+
+/* --- the shared blocks, restyled to the nb scale --- */
+.nb .kp-center {
+  padding-bottom: var(--nb-pad-xl);
+}
+.nb .kp-center p {
+  max-width: calc(var(--nb-rem) * 40);
+  font-family: var(--font-body);
+  font-size: calc(var(--nb-rem) * var(--nb-txt-big));
+  line-height: calc(var(--nb-rem) * var(--nb-txt-big-lh));
+}
+.nb .kp-facts {
+  padding-bottom: var(--nb-pad-xl);
+}
+.nb .kp-facts .ttl,
+.nb .kp-facts dt {
+  color: inherit;
+  opacity: 0.6;
+}
+.nb .kp-next {
+  background: var(--nb-blue);
+}
+.nb .kp-next:hover {
+  background: var(--nb-beige);
+}
