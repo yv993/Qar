@@ -10,26 +10,28 @@ import { collage, outro, pool, projects, values } from "./content";
 
 import type { StaticImageData } from "next/image";
 
-// Dilijan Ridge's own renders (assets/sol/, ≤2400 wide, mozjpeg q82) — the
-// thirteen the client supplied, named by scene. They belong to this page only
-// and are deliberately NOT in the shared LIB pool below, so no other project's
-// pick() can land on them.
-import solCourtDusk from "@/assets/sol/court-dusk.jpg";
-import solCourtDuskTall from "@/assets/sol/court-dusk-tall.jpg";
-import solPath from "@/assets/sol/path.jpg";
-import solGym from "@/assets/sol/gym.jpg";
-import solTerraceAerial from "@/assets/sol/terrace-aerial.jpg";
-import solRidgeSunset from "@/assets/sol/ridge-sunset.jpg";
-import solGatePath from "@/assets/sol/gate-path.jpg";
-import solLiving from "@/assets/sol/living.jpg";
-import solTerraceBlinds from "@/assets/sol/terrace-blinds.jpg";
-import solTerraceDining from "@/assets/sol/terrace-dining.jpg";
-import solBedroomTerrace from "@/assets/sol/bedroom-terrace.jpg";
-import solPoolAerial from "@/assets/sol/pool-aerial.jpg";
-import solPoolDusk from "@/assets/sol/pool-dusk.jpg";
-// the dusk pool with the fire pit — the one render in the set with NO signage
-// baked into the glass (pool-dusk.jpg carries "LA SOLANA FITNESS CLUB")
-import solPoolDuskFirepit from "@/assets/sol/pool-dusk-firepit.jpg";
+// Dilijan Ridge and Saryan 12 used to carry another architecture firm's
+// renders (normalisboring.es/lasolana). They were removed on 2026-12-17: a
+// studio site may only show its own work or freely licensed photographs, so
+// both pages now draw on the shared Unsplash pool in assets/photos/ until our
+// own generated renders arrive (media-studio/generate-later/kar.md).
+import ph_1523217582562 from "@/assets/photos/photo-1523217582562-09d0def993a6.jpg";
+import ph_1600047509358 from "@/assets/photos/photo-1600047509358-9dc75507daeb.jpg";
+import ph_1600210491892 from "@/assets/photos/photo-1600210491892-03d54c0aaf87.jpg";
+import ph_1600210492486 from "@/assets/photos/photo-1600210492486-724fe5c67fb0.jpg";
+import ph_1600566752229 from "@/assets/photos/photo-1600566752229-250ed79470f8.jpg";
+import ph_1600566752355 from "@/assets/photos/photo-1600566752355-35792bedcfea.jpg";
+import ph_1600566753086 from "@/assets/photos/photo-1600566753086-00f18fb6b3ea.jpg";
+import ph_1600566753190 from "@/assets/photos/photo-1600566753190-17f0baa2a6c3.jpg";
+import ph_1600573472592 from "@/assets/photos/photo-1600573472592-401b489a3cdc.jpg";
+import ph_1600585154084 from "@/assets/photos/photo-1600585154084-4e5fe7c39198.jpg";
+import ph_1600585154340 from "@/assets/photos/photo-1600585154340-be6161a56a0c.jpg";
+import ph_1600585154526 from "@/assets/photos/photo-1600585154526-990dced4db0d.jpg";
+import ph_1600596542815 from "@/assets/photos/photo-1600596542815-ffad4c1539a9.jpg";
+import ph_1600607687920 from "@/assets/photos/photo-1600607687920-4e2a09cf159d.jpg";
+import ph_1600607687939 from "@/assets/photos/photo-1600607687939-ce8a6c25118c.jpg";
+import ph_1600607688969 from "@/assets/photos/photo-1600607688969-a5bfcd646154.jpg";
+import ph_1613490493576 from "@/assets/photos/photo-1613490493576-7fde63acd811.jpg";
 // Sevan Shore's hero: a pool below a glass-walled house on a lawn, daylight.
 // 3310×1280 — very wide (2.59:1): the 1.42:1 hero box shows only the central
 // 55% of its width at rest, so the loungers at the far right are outside the
@@ -42,7 +44,6 @@ import garniTerracesPool from "@/assets/sol/garni-terraces-pool.jpg";
 // string lights over a dining terrace, a koi rill in the paving. 2752×1536
 // (1.79:1) — the 1.42:1 box shows its central 79% of width.
 import tuffCourtDusk from "@/assets/sol/tuff-court-dusk.jpg";
-import solGalleryWall from "@/assets/sol/gallery-wall.jpg";
 
 export type Img = { src: StaticImageData; alt: string };
 
@@ -479,21 +480,25 @@ function build(seed: Seed): ProjectPage {
 const s = (text: string, right = false, half = false): StatementLine => ({ text, right, half });
 const im = (src: StaticImageData, alt: string): Img => ({ src, alt });
 
+// Alt text written from the photographs themselves (2026-12-17); several
+// alts in content.ts describe a different picture than the file they sit on.
 const dilijan = {
-  courtDusk: im(solCourtDusk, "Courtyard between the houses at dusk, bollard lights along the paving and terraces lit above"),
-  courtDuskTall: im(solCourtDuskTall, "The same courtyard at dusk, seen along the path toward the lit terraces"),
-  path: im(solPath, "Paved garden path between dark slatted fences, lavender and grasses on both sides"),
-  gym: im(solGym, "Glass-walled gym seen from the garden, bike stand and planting in front"),
-  terraceAerial: im(solTerraceAerial, "Roof terrace from above: pergola, dining table, loungers and a small pool"),
-  ridgeSunset: im(solRidgeSunset, "Terraced houses with white pergolas stepping down a slope at sunset"),
-  gatePath: im(solGatePath, "Garden path toward a gate, flowering borders under a summer sky"),
-  living: im(solLiving, "Open living and dining room, pendant lamps over the table, garden beyond the glass"),
-  terraceBlinds: im(solTerraceBlinds, "Covered terrace with wooden blinds and wicker chairs, hills in the distance"),
-  terraceDining: im(solTerraceDining, "Terrace under a white awning, dining table set and a wicker sofa"),
-  bedroomTerrace: im(solBedroomTerrace, "Bedroom opening onto a terrace with loungers and a view over the valley"),
-  poolAerial: im(solPoolAerial, "Pool from above, white loungers and bougainvillea along the edge"),
-  poolDusk: im(solPoolDusk, "The pool at dusk, houses and trees reflected in the water"),
-  galleryWall: im(solGalleryWall, "Living corner with a gallery wall of framed prints and a low white sideboard"),
+  houseDay: im(ph_1600607688969, "Timber and black-clad house under a tall gum tree, a lawn in front, daylight"),
+  houseDusk: im(ph_1600585154340, "The same house at dusk, the glazed living room lit under the tree"),
+  cornerDusk: im(ph_1600585154526, "Dark timber-clad corner of the house at dusk, warm light in the windows"),
+  entrance: im(ph_1600566753190, "Entrance court between timber and black-clad walls, a path leading in"),
+  timberFront: im(ph_1600047509358, "Front of a white house with a timber-clad upper volume, lawn and stepping stones"),
+  longPool: im(ph_1600573472592, "Long pool beside the house under a perforated white screen, timber deck beyond"),
+  overhang: im(ph_1613490493576, "White house with a deep timber-lined overhang above a pool"),
+  openRoom: im(ph_1600585154084, "Living room with a stone fireplace wall opening fully onto the terrace"),
+  oakWall: im(ph_1600607687939, "Living room with an oak-panelled wall, a white sofa and a round table"),
+  stairRoom: im(ph_1600566753086, "Living room with a timber stair along a wall of tall windows"),
+  galleryWall: im(ph_1600210492486, "Living corner with a wall of framed prints, a leather sofa and plants"),
+  kitchen: im(ph_1600566752229, "White kitchen with a marble splashback and three oak stools"),
+  bath: im(ph_1600566752355, "Dark-tiled bathroom with a freestanding tub under a high window"),
+  beams: im(ph_1600210491892, "Bright living room under timber beams, arched windows either side of the fireplace"),
+  dining: im(ph_1600607687920, "Dining table by a glass wall, a steel stair rising behind"),
+  water: im(ph_1600596542815, "White villa above a curved pool, terraces on every floor"),
 };
 
 const DILIJAN_NB: ProjectPage = {
@@ -501,12 +506,9 @@ const DILIJAN_NB: ProjectPage = {
   pretitle: "A long house that follows the ridge and the light",
   caption: "Dilijan Ridge — Dilijan",
   heroCaption: "Dilijan Ridge — Dilijan, 1,240 m",
-  hero: dilijan.path,
-  // the fountain at the far end of the path: ~50% / 57% of the user's dusk
-  // render (1.2:1), which the 1.42:1 cover box crops top and bottom to its
-  // central 84.5% of height → 50 / 58 of the box. On the current daylight
-  // path.jpg the same point is the path receding into the trees.
-  heroFocus: [50, 58],
+  hero: dilijan.houseDay,
+  // the glazed living room under the tree trunk, ~45% / 55% of the photograph
+  heroFocus: [45, 55],
   intro: { lines: ["A LINE DRAWN", "ALONG THE"], accent: "hillside." },
   lead:
     "A single long volume set into the slope above Dilijan, sitting with the contour rather than across it, so the forest keeps running past the house on both sides.",
@@ -530,7 +532,7 @@ const DILIJAN_NB: ProjectPage = {
       title: "THE RIDGE",
       big: ["THE FOREST", "KEPT RUNNING"],
       blocks: [
-        { t: "full", img: dilijan.poolDusk },
+        { t: "full", img: dilijan.houseDusk },
         { t: "statement", lines: [s("A LINE DRAWN"), s("ALONG THE"), s("HILLSIDE", true, true)] },
         {
           t: "text",
@@ -541,7 +543,7 @@ const DILIJAN_NB: ProjectPage = {
             "Nothing was levelled. The floor steps down twice along its length, following the ground, which is why the far end of the living room sits a metre lower than the entrance.",
           ],
         },
-        { t: "pair", imgs: [dilijan.courtDuskTall, dilijan.gym] },
+        { t: "pair", imgs: [dilijan.cornerDusk, dilijan.entrance] },
         {
           t: "text",
           tier: "normal",
@@ -549,7 +551,7 @@ const DILIJAN_NB: ProjectPage = {
             "The approach is on foot, along a paved path between the planting, so the car is left at the road and the house is reached the way the forest is. By the time you arrive the sound of the road has gone.",
           ],
         },
-        { t: "pair", imgs: [dilijan.terraceAerial, dilijan.courtDusk] },
+        { t: "pair", imgs: [dilijan.timberFront, dilijan.longPool] },
         { t: "statement", lines: [s("QUIET LUXURY,"), s("IN LEAGUE WITH THE PLACE", true)] },
         {
           t: "center",
@@ -563,17 +565,17 @@ const DILIJAN_NB: ProjectPage = {
           title: "SIMPLE ELEGANCE",
           items: [
             {
-              img: dilijan.ridgeSunset,
+              img: dilijan.overhang,
               title: "South-facing, all day",
               body: "The long side faces the valley and the sun. The terraces catch the last of it, which is when the house is at its best.",
             },
             {
-              img: dilijan.terraceBlinds,
+              img: dilijan.openRoom,
               title: "Shade you can adjust",
               body: "Timber blinds and sheer curtains between the room and the terrace, so the same opening works in July and in October.",
             },
             {
-              img: dilijan.bedroomTerrace,
+              img: dilijan.oakWall,
               title: "Every bedroom opens out",
               body: "No room is only inside. Each bedroom has its own piece of terrace and its own view along the ridge.",
             },
@@ -583,7 +585,7 @@ const DILIJAN_NB: ProjectPage = {
           t: "gallery",
           label: "(Gallery)",
           title: "SPACES THAT INSPIRE",
-          imgs: [dilijan.gatePath, dilijan.poolAerial, dilijan.terraceDining, dilijan.living, dilijan.courtDusk, dilijan.gym],
+          imgs: [dilijan.stairRoom, dilijan.galleryWall, dilijan.kitchen, dilijan.bath, dilijan.beams, dilijan.dining],
         },
       ],
     },
@@ -594,7 +596,7 @@ const DILIJAN_NB: ProjectPage = {
       dark: true,
       big: ["ONE ROOM,", "FORTY METRES"],
       blocks: [
-        { t: "full", img: dilijan.living },
+        { t: "full", img: dilijan.dining },
         { t: "statement", lines: [s("ROOMS THAT"), s("BREATHE"), s("THE FOREST", true, true)] },
         {
           t: "text",
@@ -605,7 +607,7 @@ const DILIJAN_NB: ProjectPage = {
             "The glazing is set deep behind the timber structure, so in summer the frame shades it entirely and in winter the low sun reaches the back wall.",
           ],
         },
-        { t: "pair", imgs: [dilijan.galleryWall, dilijan.terraceDining] },
+        { t: "pair", imgs: [dilijan.galleryWall, dilijan.kitchen] },
         { t: "statement", lines: [s("WE BUILD WHAT"), s("WE LIKE."), s("THAT IS THE DIFFERENCE", true)] },
         {
           t: "center",
@@ -613,7 +615,7 @@ const DILIJAN_NB: ProjectPage = {
             "In August the house stays cool without a single machine running. That was the brief, stated once, on the first day.",
           ],
         },
-        { t: "full", img: dilijan.poolAerial },
+        { t: "full", img: dilijan.water },
         {
           t: "text",
           tier: "big",
@@ -637,7 +639,7 @@ const DILIJAN_NB: ProjectPage = {
             "Beech and pine from managed forest within the region, dressed at a mill twenty minutes away. The structure is visible everywhere; there is no lining hiding it.",
           ],
         },
-        { t: "pair", imgs: [dilijan.terraceDining, dilijan.terraceBlinds] },
+        { t: "pair", imgs: [dilijan.oakWall, dilijan.entrance] },
         {
           t: "text",
           tier: "normal",
@@ -683,15 +685,15 @@ export const projectPages: Record<string, ProjectPage> = {
   ...seeded,
   // the explicit page wins over the seeded one for the same slug
   "dilijan-ridge": DILIJAN_NB,
-  // Saryan 12 keeps its seeded body but takes the nb hero, on the dusk pool
-  // render — the fire-pit one, which has no client signage baked in.
+  // Saryan 12 keeps its seeded body but takes the nb hero (the La Solana
+  // fire-pit render it used was swapped out on 2026-12-17, see the imports).
   "saryan-12": {
     ...seeded["saryan-12"],
     heroStyle: "nb",
-    hero: { src: solPoolDuskFirepit, alt: "The pool terrace at dusk — loungers, the bar and the fire pit under the terraces" },
+    hero: { src: ph_1523217582562, alt: "White rendered house of stacked volumes with deep window reveals, a garden in front" },
     heroCaption: "Saryan 12 — Yerevan",
-    // the loungers by the pool — the crop the user gave; measured 55.7/61.6
-    heroFocus: [56, 62],
+    // the deep-set doorway at the centre of the facade
+    heroFocus: [50, 55],
   },
   // Sevan Shore: seeded body, nb hero, the pool-and-glass-house render.
   "sevan-shore": {
