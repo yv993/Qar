@@ -12,6 +12,8 @@ export const metadata: Metadata = {
     url: "/values",
     title: "Values — KAR",
     description: "Stone, light and silence. A concept site by Vardan Sahakyan.",
+    // without its own picture a shared link to this page would have none
+    images: [{ url: "/opengraph-image.png", width: 1200, height: 630, alt: "KAR (concept site)" }],
   },
 };
 
