@@ -3,7 +3,6 @@ import { Instrument_Serif, Poppins, Playfair_Display } from "next/font/google";
 import "./globals.css";
 import SmoothScroll from "@/components/SmoothScroll";
 import ScrollRail from "@/components/ScrollRail";
-import { brand } from "@/lib/content";
 import { abs, site } from "@/lib/site";
 
 // Geometric sans for the big staggered headlines and UI.
@@ -54,7 +53,7 @@ export const metadata: Metadata = {
     url: "/",
     title: site.title,
     description: site.description,
-    images: [{ url: "/opengraph-image.png", width: 1200, height: 630, alt: `${site.name} — ${site.tagline}` }],
+    images: [{ url: "/opengraph-image.png", width: 1200, height: 630, alt: `${site.name} — ${site.tagline} (concept site)` }],
   },
   twitter: {
     card: "summary_large_image",
@@ -90,21 +89,16 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   // manifesto lines) never apply for no-JS visitors — content stays visible.
   const jsFlag = `document.documentElement.classList.add('js');`;
 
-  // Who the studio is, for search engines. sameAs stays out until there are
-  // real profiles to point at — an empty array would be a claim about nothing.
-  const orgLd = {
+  // A WebSite by a person, NOT a ProfessionalService: there is no such studio,
+  // and structured data that says otherwise is a false claim to a search engine.
+  const siteLd = {
     "@context": "https://schema.org",
-    "@type": "ProfessionalService",
-    "@id": abs("/#studio"),
-    name: site.legalName,
-    alternateName: site.name,
+    "@type": "WebSite",
+    "@id": abs("/#site"),
+    name: site.name,
     description: site.description,
     url: site.url,
-    email: `mailto:${brand.email}`,
-    areaServed: "Armenia",
-    address: { "@type": "PostalAddress", addressLocality: site.city, addressCountry: site.country },
-    knowsAbout: ["Architecture", "Interior design", "Armenian tuff", "Residential design"],
-    ...(site.sameAs.length ? { sameAs: site.sameAs } : {}),
+    creator: { "@type": "Person", name: "Vardan Sahakyan" },
   };
 
   return (
@@ -115,7 +109,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: jsFlag }} />
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(orgLd) }}
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(siteLd) }}
         />
         {/* Speculation Rules: Chromium prerenders a link's page when the
             visitor hovers it (moderate eagerness), so the full-document

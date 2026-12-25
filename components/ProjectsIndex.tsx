@@ -6,6 +6,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { brand, collage, indexPage, outro, pool, projects } from "@/lib/content";
 import { revertClipLines, wireClipLines, wireFlip, type FlipDir } from "@/lib/reveal";
+import ConceptNote from "@/components/ConceptNote";
 
 // ============================================================================
 // /projects — the index. Same anatomy as the reference's proyectos page:
@@ -416,7 +417,7 @@ export default function ProjectsIndex() {
           </h2>
         </section>
 
-        <section className="kx-double" aria-label="Two interiors">
+        <section className="kx-double" aria-label="Two pictures">
           <figure className="k-media a">
             <Image placeholder="blur" src={collage[2].src} alt={collage[2].alt} fill sizes="(max-width: 860px) 92vw, 44vw" />
           </figure>
@@ -442,9 +443,15 @@ export default function ProjectsIndex() {
             <a className="mail" href={`mailto:${brand.email}`}>
               {brand.email}
             </a>
-            <a className="k-pill is-ink" href={`mailto:${brand.email}?subject=Request%20information`}>
+            {/* the dialog, not a mailto: the address is made up, and a visitor's
+                own mail app would send into nowhere without telling them */}
+            <button
+              className="k-pill is-ink"
+              type="button"
+              onClick={() => window.dispatchEvent(new Event("kar:contact"))}
+            >
               {indexPage.tail.pill} <span aria-hidden>→</span>
-            </a>
+            </button>
           </div>
         </section>
 
@@ -485,6 +492,7 @@ export default function ProjectsIndex() {
             <a href="/">Back to the studio</a>
             <a href="#main">To top ↑</a>
           </div>
+          <ConceptNote className="is-foot" />
         </footer>
       </div>
     </div>

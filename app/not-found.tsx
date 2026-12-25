@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { brand, projects } from "@/lib/content";
+import ConceptNote from "@/components/ConceptNote";
 
 export const metadata: Metadata = {
   title: "Page not found",
@@ -39,6 +40,7 @@ export default function NotFound() {
           </li>
         ))}
       </ul>
+      <ConceptNote />
     </div>
   );
 }

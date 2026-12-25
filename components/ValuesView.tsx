@@ -6,6 +6,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { brand, collage, outro, pool, projects, values, valuesPage } from "@/lib/content";
 import { revertClipLines, wireClipLines } from "@/lib/reveal";
+import ConceptNote from "@/components/ConceptNote";
 
 // ============================================================================
 // /values — the studio page. Anatomy taken from the reference's "conócenos":
@@ -214,7 +215,7 @@ export default function ValuesView() {
       </section>
 
       {/* 3 · FULL — one held, full-bleed photograph */}
-      <section className="kv-full" aria-label="A house in tuff and timber">
+      <section className="kv-full" aria-label="A full-width photograph">
         <figure className="kv-full__fig k-media">
           <Image placeholder="blur" src={projects[1].img} alt={projects[1].alt} fill sizes="100vw" priority />
         </figure>
@@ -337,6 +338,7 @@ export default function ValuesView() {
           <a href="/projects">All projects</a>
           <a href="/">Back to the studio</a>
         </div>
+        <ConceptNote className="is-foot" />
       </footer>
     </div>
   );

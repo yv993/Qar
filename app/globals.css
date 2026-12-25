@@ -3179,9 +3179,6 @@ html:not(.js) .k-sp-cierre {
 @media (max-width: 860px) {
   /* the rail keeps its job on phones, just tighter — and the button grows to
      a full touch target once its label is gone */
-  .k-prog .track {
-    height: 40px;
-  }
   .k-prog .totop {
     min-width: 44px;
     min-height: 44px;
@@ -3190,13 +3187,41 @@ html:not(.js) .k-sp-cierre {
   .k-prog .totop .lb {
     display: none;
   }
+  /* A phone has no empty gutter: at 390 the capsule stood on the intro copy,
+     on "COSTUME" and on the privacy text. Below 861px only the button stays.
+     It sits in the top bar beside the Menu pill, where the copy is already
+     passing under the chrome, and it waits until there is a way back up. */
+  .k-prog,
+  .k-prog.is-right {
+    left: auto;
+    right: calc(var(--gutter) + 88px + 8px); /* 88px = the Menu pill */
+    top: max(24px, env(safe-area-inset-top, 0px));
+    margin-top: 0;
+    padding: 0;
+    background: none;
+    backdrop-filter: none;
+  }
+  .k-prog .track,
+  .k-prog .pct {
+    display: none;
+  }
+  /* paper with an ink ring: an edge on cream, and visible on ink as well */
+  .k-prog .totop {
+    box-shadow: inset 0 0 0 1px var(--ink);
+  }
+  .k-prog.is-top {
+    opacity: 0;
+    visibility: hidden;
+  }
 }
 
 /* project pages put body text against the left gutter — the rail moves to the
    empty right one there (see ScrollRail.tsx) */
-.k-prog.is-right {
-  left: auto;
-  right: var(--gutter);
+@media (min-width: 861px) {
+  .k-prog.is-right {
+    left: auto;
+    right: var(--gutter);
+  }
 }
 
 /* ==========================================================================
@@ -5298,4 +5323,60 @@ header.nb-hero ~ *,
 }
 .nb .kp-next:hover {
   background: var(--nb-beige);
+}
+
+/* --- the concept note (ConceptNote.tsx) ----------------------------------
+   Small, but never a whisper: 13px sentence case in the body face, in the ink
+   of whatever ground it stands on. In a flex footer it takes its own row. */
+.k-concept {
+  flex: 1 0 100%;
+  margin: 0;
+  max-width: 78ch;
+  font-family: var(--font-body);
+  font-size: 13px;
+  line-height: 1.55;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ink);
+}
+.k-legal .k-concept {
+  font-size: 13px;
+  color: var(--ink);
+}
+.k-concept.is-foot {
+  padding: 0 var(--gutter) calc(26px + env(safe-area-inset-bottom, 0px));
+}
+.k-stop .k-concept {
+  margin-top: 28px;
+}
+/* the fixed "is SOFT" mark stands in the bottom right corner of every page;
+   the note keeps clear of it */
+.kp-foot .k-concept {
+  padding-right: 150px;
+}
+.k-outro .k-footer .k-concept {
+  flex: 0 1 auto;
+  max-width: 62ch;
+  margin: 0 150px 0 auto;
+  font-size: 13px;
+  text-align: left;
+  color: var(--ink);
+}
+@media (max-width: 860px) {
+  .kp-foot .k-concept {
+    padding-right: 0;
+  }
+  .k-outro .k-footer .k-concept {
+    margin: 0 0 64px;
+  }
+  .kp-foot .k-concept {
+    margin-bottom: 64px;
+  }
+  .k-concept.is-foot {
+    padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+  }
+}
+/* the not-found page fits one screen: the rail only stood on its buttons */
+body:has(.k-stop) .k-prog {
+  display: none;
 }

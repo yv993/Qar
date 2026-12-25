@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import Link from "next/link";
-import { brand } from "@/lib/content";
+import ConceptNote from "@/components/ConceptNote";
 
 // A runtime failure inside a route. Next needs this to be a client component
 // with a reset() — without it a thrown error blanks the page entirely.
@@ -36,15 +36,13 @@ export default function RouteError({
           Try again <span aria-hidden>↻</span>
         </button>
         <Link href="/">The studio</Link>
-        <a href={`mailto:${brand.email}?subject=${encodeURIComponent("Something broke on the site")}`}>
-          Tell us
-        </a>
       </nav>
       {error.digest && (
         <p className="k-stop__digest">
           Reference <code>{error.digest}</code>
         </p>
       )}
+      <ConceptNote />
     </div>
   );
 }

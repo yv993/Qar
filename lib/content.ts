@@ -28,12 +28,39 @@ import ph_1600607687939_ce8a6c25118c from "@/assets/photos/photo-1600607687939-c
 import ph_1600607688969_a5bfcd646154 from "@/assets/photos/photo-1600607688969-a5bfcd646154.jpg";
 import ph_1613490493576_7fde63acd811 from "@/assets/photos/photo-1613490493576-7fde63acd811.jpg";
 
+// ONE alt per photograph, written while looking at the picture itself. They used
+// to be typed next to every use, and most described a different picture than
+// the file they sat on (a timber house at dusk was "Sunlit living room").
+const ALT = {
+  whiteVilla: "White single-storey house with a deep flat roof, glass sliding doors and a pool in front",
+  whiteVolumes: "White rendered house of stacked volumes with small deep windows, a path and a lawn in front",
+  timberFront: "White two-storey house with a tall timber-clad block over the entrance, lawn and stepping stones",
+  timberCorner: "The same white and timber house seen from the garden side, stepping stones along the lawn",
+  beams: "Living room under dark timber beams, arched windows on both sides of a white fireplace",
+  galleryWall: "Sunlit living room with a wall of framed photographs, a tan leather sofa and tall plants",
+  kitchen: "White kitchen with a marble splashback, a black lamp and three timber stools",
+  bath: "Dark-tiled bathroom with a white freestanding tub under a high window",
+  stairRoom: "Living room with blue sofas and an open timber stair beside a wall of tall windows",
+  entrance: "Timber and glass house front beside a black-clad wall, a woman walking a dog past the door",
+  longPool: "Long pool beside a house with a perforated white screen, a timber deck at the far end",
+  openRoom: "Living room with a grey tiled fireplace wall, open along one side to a covered terrace",
+  houseDusk: "Timber and black-clad house at dusk, its glass living room lit under a tall gum tree",
+  cornerDusk: "Dark-clad corner of a house at dusk, warm light in the slatted windows and the entrance",
+  poolVilla: "White three-storey villa with glass balconies above a curved pool",
+  dining: "Black dining table with grey chairs, a steel stair behind it and a glass wall to the terrace",
+  oakWall: "Living room with a pale grey sofa, a timber-panelled wall and a kitchen at the far end",
+  houseDay: "Timber and black-clad house behind a tall gum tree and a green lawn, in daylight",
+  overhang: "White two-storey house with timber-lined ceilings over its terraces, a pool in front",
+};
+
 export const brand = {
   word1: "KAR",
   join: "is",
   word2: "SOFT", // rendered mirrored/flipped — the logo trick
   tagline: "Architecture & interiors · Yerevan",
-  email: "hello@kar.studio",
+  // .example can never be registered (RFC 2606): kar.studio may be somebody's
+  // real address, and this studio is made up.
+  email: "hello@kar.example",
   year: "2026",
   // EMPTY ON PURPOSE. These were placeholder handles that resolved to nothing —
   // a dead link on a client site is worse than no link. Every consumer renders
@@ -41,6 +68,16 @@ export const brand = {
   // needed to make it appear:
   //   { label: "Instagram", href: "https://instagram.com/<real-handle>" }
   social: [] as Array<{ label: string; href: string }>,
+};
+
+// THE CONCEPT NOTE. KAR has no client and no built work; an architect looking
+// at this site must not have to guess that. It stands in the footer of every
+// page and beside the contact form (components/ConceptNote.tsx).
+export const concept = {
+  note: "Concept project by Vardan Sahakyan. KAR is not a real studio; the projects are made up.",
+  pictures:
+    "Pictures: stock photographs from Unsplash and three AI-made renders. None of them shows a house by KAR.",
+  form: "This is a concept project by Vardan Sahakyan. KAR is not a real studio, so please do not send anything private.",
 };
 
 // Hero — staggered display lines; the last line is the italic serif accent.
@@ -77,7 +114,7 @@ export const values = {
       copy: "Rose and black tuff from Armenian quarries — mass, texture and thermal calm that age into character instead of decay.",
       dir: 1, // slide direction
       img: ph_1600566753190_17f0baa2a6c3,
-      alt: "Bathroom detail in warm stone tones",
+      alt: ALT.entrance,
     },
     {
       n: "02",
@@ -85,7 +122,7 @@ export const values = {
       copy: "South courtyards, deep reveals and clerestories that move the sun across a room like a quiet clock.",
       dir: -1,
       img: ph_1600607687939_ce8a6c25118c,
-      alt: "Daylight falling across a bright stairwell",
+      alt: ALT.oakWall,
     },
     {
       n: "03",
@@ -93,7 +130,7 @@ export const values = {
       copy: "Acoustic mass, garden buffers, honest materials — rooms that lower your pulse the moment the door closes.",
       dir: 1,
       img: ph_1600047509807_ba8f99d2cdde,
-      alt: "Reading chair beside a tall garden window",
+      alt: ALT.timberCorner,
     },
   ],
 };
@@ -129,7 +166,7 @@ export const projects: Project[] = [
     place: "Yerevan",
     year: "2025",
     img: ph_1600585154340_be6161a56a0c,
-    alt: "Sunlit living room with pale sofas and floor-to-ceiling windows",
+    alt: ALT.houseDusk,
     blurb: "Rose tuff and deep reveals in the heart of the city",
     theme: "paper",
   },
@@ -139,7 +176,7 @@ export const projects: Project[] = [
     place: "Dilijan",
     year: "2024",
     img: ph_1512917774080_9991f1c4c750,
-    alt: "Modern white house with a pool terrace surrounded by trees",
+    alt: ALT.whiteVilla,
     blurb: "A long house that follows the ridge and the light",
     theme: "sky",
   },
@@ -149,7 +186,7 @@ export const projects: Project[] = [
     place: "Sevan",
     year: "2023",
     img: ph_1600596542815_ffad4c1539a9,
-    alt: "White volumes stepping toward the water, pool in the foreground",
+    alt: ALT.poolVilla,
     blurb: "White volumes stepping down toward still water",
     theme: "paper",
   },
@@ -159,7 +196,7 @@ export const projects: Project[] = [
     place: "Garni",
     year: "2026",
     img: ph_1600585154084_4e5fe7c39198,
-    alt: "House of stacked terraces over the gorge, morning light",
+    alt: ALT.openRoom,
     blurb: "Stacked terraces reading the gorge, morning to dusk",
     theme: "slate",
     status: "soon", // upcoming — the reference closes with two of these
@@ -170,7 +207,7 @@ export const projects: Project[] = [
     place: "Gyumri",
     year: "2026",
     img: ph_1523217582562_09d0def993a6,
-    alt: "Stone house facade with warm evening light in the windows",
+    alt: ALT.whiteVolumes,
     blurb: "Black tuff and timber around a quiet inner court",
     theme: "ink",
     status: "soon", // under construction — mirrors the reference's upcoming card
@@ -186,7 +223,7 @@ export const outro = {
   title: { lines: ["A CALM HOME"], accent: "starts here." },
   lines: ["BUILD"],
   accent: "slow.",
-  copy: "One project at a time, from first sketch to the last door handle. Tell us about your site, your rooms, your pace — we answer within two days.",
+  copy: "One project at a time, from first sketch to the last door handle. Tell us about your site, your rooms, your pace.",
   pill: "Request information",
   rowPlace: "Yerevan · Armenia",
   mega: "KAR", // the finale word — the studio's name, cropped past the viewport
@@ -194,11 +231,11 @@ export const outro = {
   collage: [
     {
       src: ph_1600210492486_724fe5c67fb0,
-      alt: "Living room corner in soft daylight",
+      alt: ALT.galleryWall,
     },
     {
       src: ph_1600566753086_00f18fb6b3ea,
-      alt: "Kitchen island in pale wood and black stone",
+      alt: ALT.stairRoom,
     },
   ],
 };
@@ -207,23 +244,23 @@ export const outro = {
 export const collage = [
   {
     src: ph_1600607687939_ce8a6c25118c,
-    alt: "Bright interior with wooden stairs and soft daylight",
+    alt: ALT.oakWall,
   },
   {
     src: ph_1600566753190_17f0baa2a6c3,
-    alt: "Minimal bathroom in warm stone tones",
+    alt: ALT.entrance,
   },
   {
     src: ph_1600210492486_724fe5c67fb0,
-    alt: "Living room corner with linen sofa and oak side table",
+    alt: ALT.galleryWall,
   },
   {
     src: ph_1600566753086_00f18fb6b3ea,
-    alt: "Kitchen island in pale wood with black stone counter",
+    alt: ALT.stairRoom,
   },
   {
     src: ph_1600047509807_ba8f99d2cdde,
-    alt: "Reading chair by a tall window with garden view",
+    alt: ALT.timberCorner,
   },
 ];
 
@@ -232,39 +269,39 @@ export const collage = [
 export const pool = [
   {
     src: ph_1600210491892_03d54c0aaf87,
-    alt: "Lounge in muted tones with low oak table",
+    alt: ALT.beams,
   },
   {
     src: ph_1600585154526_990dced4db0d,
-    alt: "Modern house opening onto a still pool at dusk",
+    alt: ALT.cornerDusk,
   },
   {
     src: ph_1600566752355_35792bedcfea,
-    alt: "Stone bathroom with a freestanding tub",
+    alt: ALT.bath,
   },
   {
     src: ph_1600607687920_4e2a09cf159d,
-    alt: "Double-height living space in soft daylight",
+    alt: ALT.dining,
   },
   {
     src: ph_1600573472592_401b489a3cdc,
-    alt: "Quiet bedroom corner in linen and timber",
+    alt: ALT.longPool,
   },
   {
     src: ph_1600566752229_250ed79470f8,
-    alt: "Washbasin in pale stone under a round mirror",
+    alt: ALT.kitchen,
   },
   {
     src: ph_1600607688969_a5bfcd646154,
-    alt: "Hallway of light wood and shadow",
+    alt: ALT.houseDay,
   },
   {
     src: ph_1600047509358_9dc75507daeb,
-    alt: "House lit warm against the evening garden",
+    alt: ALT.timberFront,
   },
   {
     src: ph_1613490493576_7fde63acd811,
-    alt: "House of glass and timber glowing at dusk over still water",
+    alt: ALT.overhang,
   },
 ];
 
@@ -283,7 +320,7 @@ export const indexPage = {
   // ink passage — serif lines that brighten one after another as the panel
   // crosses (authored as lines so the stagger reads like the reference)
   passage: [
-    "For years we have cut, matched and re-matched —",
+    "Cut the stone, match it, and match it again —",
     "rose tuff against oak, black stone against linen —",
     "until a room settles into quiet. That patience",
     "shows in the houses: landscapes of natural",
@@ -297,7 +334,7 @@ export const indexPage = {
     kicker: "(Contact)",
     title: { lines: ["UNLOCK YOUR"], accent: "slow home." },
     linesTitle: { lines: ["CALM IN ITS", "FULLEST"], accent: "expression." },
-    copy: "Our priority is a close, personal service — one team, one project at a time, from the first walk of the site to the last door handle. Tell us what calm means to you, and we answer within two days.",
+    copy: "Our priority is a close, personal service — one team, one project at a time, from the first walk of the site to the last door handle. Tell us what calm means to you.",
     pill: "Request information",
   },
 };
@@ -321,7 +358,7 @@ export const valuesPage = {
   // the hands on the work, and inventing a person would read as a real one
   emblem: {
     label: ["THE WORKSHOP.", "OUR SIGNATURE."],
-    copy: "Behind every KAR house is a small bench of stonecutters, joiners and glaziers we have worked with for years. Nothing is drawn that they cannot make by hand, and nothing leaves the bench until it feels right under the palm. That is slower. It is also the whole point.",
+    copy: "Behind every KAR house stands the idea of one small bench of stonecutters, joiners and glaziers. Nothing is drawn that they cannot make by hand, and nothing leaves the bench until it feels right under the palm. That is slower. It is also the whole point.",
   },
   detail:
     "Every detail is chosen so a house is not merely occupied but felt as an extension of how you live. Thick walls hold the temperature, deep reveals hold the light, and the machinery of the building stays out of sight — comfort that works quietly instead of announcing itself.",
@@ -329,10 +366,8 @@ export const valuesPage = {
 };
 
 // Contact dialog — opened from the Contact link in the rail and the menu, and
-// from the outro's pill. NOTE: there is no backend here, so it does not pretend
-// to submit: it composes a message and hands it to the visitor's own mail app.
-// That is also why there is no consent checkbox — the site stores nothing, and
-// a checkbox would have to link to a privacy policy that doesn't exist.
+// from the outro's pill. It posts to /api/contact, which answers whether the
+// message was really delivered; every sentence below is true for its own case.
 export const contactModal = {
   kicker: "(Contact)",
   title: ["A CALM HOME", "STARTS HERE"],
@@ -344,12 +379,12 @@ export const contactModal = {
   },
   send: "Send",
   sending: "Sending",
-  consent: "I've read how KAR handles this message",
+  consent: "I've read how this site handles a message",
   // states, all truthful about what actually happened
-  okDelivered: "Thank you — your message is with us. We answer within two days.",
+  okDelivered: "Thank you. Your message was sent to Vardan Sahakyan, who made this concept site.",
   okUndelivered:
-    "Saved, but email delivery isn't switched on for this build yet — please send it directly so nothing is lost:",
-  failed: "That didn't send. Please email us directly:",
+    "Thank you for trying the form. It works, but nothing was sent or saved: this is a concept site, not a real studio.",
+  failed: "That didn't go through, and nothing was sent. Please try again in a minute.",
   close: "Close",
 };
 

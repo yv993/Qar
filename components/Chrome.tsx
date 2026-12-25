@@ -5,6 +5,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Image from "next/image";
 import { brand, contactModal, nav, projects } from "@/lib/content";
+import ConceptNote from "@/components/ConceptNote";
 import type Lenis from "lenis";
 
 // Persistent chrome: wordmark, menu pill + overlay, rotated section rail,
@@ -204,7 +205,9 @@ export default function Chrome({
 
   // Any CTA anywhere can ask for the contact dialog without importing Chrome.
   useEffect(() => {
-    const openIt = () => setContact(true);
+    // through openContact, so a second visit never opens on the last answer
+    // and the server gets a real "how long was it open"
+    const openIt = () => openContact();
     window.addEventListener("kar:contact", openIt);
     return () => window.removeEventListener("kar:contact", openIt);
   }, []);
@@ -650,10 +653,17 @@ export default function Chrome({
                 {contactModal.okDelivered}
               </p>
             )}
-            {(cmState === "logged" || cmState === "error") && (
+            {/* nothing is set up to receive mail: not the visitor's mistake,
+                so it is not dressed as an error */}
+            {cmState === "logged" && (
+              <p className="k-cm__ok k-cm__stage" role="status">
+                {contactModal.okUndelivered}
+              </p>
+            )}
+            {/* no address to fall back on: the studio's is made up */}
+            {cmState === "error" && (
               <p className="k-cm__warn" role="alert">
-                {cmState === "logged" ? contactModal.okUndelivered : contactModal.failed}{" "}
-                <a href={`mailto:${brand.email}`}>{brand.email}</a>
+                {contactModal.failed}
               </p>
             )}
             {cmErrors.form && (
@@ -705,6 +715,7 @@ export default function Chrome({
                   <span aria-hidden>{cmState === "sending" ? "…" : "→"}</span>
                 </button>
               </div>
+              <ConceptNote form className="k-cm__stage" />
             </form>
           </div>
         </div>

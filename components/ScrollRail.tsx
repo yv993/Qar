@@ -32,6 +32,8 @@ export default function ScrollRail() {
       p.textContent = String(Math.round(ratio * 100));
       // hide the rail on pages too short to scroll — nothing to report
       r.classList.toggle("is-idle", max <= 8);
+      // phones show only the button, and only once there is a way back up
+      r.classList.toggle("is-top", window.scrollY < window.innerHeight * 0.6);
     };
     const onScroll = () => {
       if (!raf) raf = requestAnimationFrame(update);
@@ -61,7 +63,7 @@ export default function ScrollRail() {
   };
 
   return (
-    <div className={`k-prog${onProject ? " is-right" : ""}`} ref={rail}>
+    <div className={`k-prog is-top${onProject ? " is-right" : ""}`} ref={rail}>
       <span className="track" aria-hidden="true">
         <span className="fill" ref={fill} />
       </span>

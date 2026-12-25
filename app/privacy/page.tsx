@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { brand } from "@/lib/content";
 import { site } from "@/lib/site";
+import ConceptNote from "@/components/ConceptNote";
 
 export const metadata: Metadata = {
   title: "Privacy",
@@ -31,38 +32,33 @@ export default function PrivacyPage() {
       </section>
 
       <section>
+        <h2>A concept site</h2>
+        <p>
+          KAR is a concept project made by Vardan Sahakyan. There is no such studio: its name, its
+          projects and its address {brand.email} are made up, and that address receives no mail.
+        </p>
+      </section>
+
+      <section>
         <h2>Photographs and fonts</h2>
         <p>
-          Typefaces are served from this site itself. Photographs are currently loaded from Unsplash,
-          which means your browser requests those image files from <code>images.unsplash.com</code>{" "}
-          and Unsplash can see the ordinary technical details of any web request — your IP address
-          and browser — under their own privacy policy. Nothing about you is sent to them by us.
+          Typefaces and pictures are served from this site itself, so no other host sees your visit
+          through us. The pictures are stock photographs from Unsplash and three AI-made renders.
+          None of them shows a building by KAR.
         </p>
       </section>
 
       <section>
         <h2>The contact form</h2>
         <p>
-          If you send a message, we receive the name, email address, phone number and text you type,
-          plus the date and your browser&rsquo;s user-agent string. We use it to answer you and for
-          nothing else. It is never sold, and it is not added to a mailing list — there is no mailing
-          list.
+          The form checks what you type and then tells you what happened. If it says that nothing was
+          sent, nothing was sent and nothing was saved. If it says that your message was sent, it went
+          to Vardan Sahakyan with the name, email address, phone number and text you typed, the date
+          and your browser&rsquo;s user-agent string, and it is used only to answer you.
         </p>
         <p>
-          Messages reach us by email. We keep enquiry correspondence for as long as a project
-          conversation is live, and delete it within two years of the last reply.
-        </p>
-      </section>
-
-      <section>
-        <h2>Your requests</h2>
-        <p>
-          Write to{" "}
-          <a className="lnk" href={`mailto:${brand.email}`}>
-            {brand.email}
-          </a>{" "}
-          and we will send you a copy of anything we hold about you, correct it, or delete it. No
-          form, no account, no wait beyond a working week.
+          To stop floods, the server remembers your IP address in its memory for about ten minutes.
+          It is not written to a file or a database.
         </p>
       </section>
 
@@ -79,6 +75,7 @@ export default function PrivacyPage() {
           {brand.word1} · {site.city} · {brand.year}
         </span>
         <a href="/">Back to the studio</a>
+        <ConceptNote />
       </footer>
     </article>
   );

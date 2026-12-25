@@ -192,7 +192,7 @@ const SEEDS: Seed[] = [
         title: "Project",
         rows: [
           ["Type", "Private house"],
-          ["Status", "Completed"],
+          ["Status", "Concept, not built"],
           ["Area", "240 m²"],
           ["Plot", "11 × 32 m"],
         ],
@@ -250,7 +250,7 @@ const SEEDS: Seed[] = [
         title: "Project",
         rows: [
           ["Type", "Private house"],
-          ["Status", "Completed"],
+          ["Status", "Concept, not built"],
           ["Area", "310 m²"],
           ["Altitude", "1,240 m"],
         ],
@@ -306,7 +306,7 @@ const SEEDS: Seed[] = [
         title: "Project",
         rows: [
           ["Type", "Summer house"],
-          ["Status", "Completed"],
+          ["Status", "Concept, not built"],
           ["Area", "265 m²"],
           ["Volumes", "Three"],
         ],
@@ -364,7 +364,7 @@ const SEEDS: Seed[] = [
         title: "Project",
         rows: [
           ["Type", "Private house"],
-          ["Status", "In construction"],
+          ["Status", "Concept, not built"],
           ["Area", "280 m²"],
           ["Terraces", "Four"],
         ],
@@ -422,7 +422,7 @@ const SEEDS: Seed[] = [
         title: "Project",
         rows: [
           ["Type", "Four dwellings"],
-          ["Status", "In construction"],
+          ["Status", "Concept, not built"],
           ["Area", "620 m² total"],
           ["Court", "18 × 14 m"],
         ],
@@ -480,25 +480,25 @@ function build(seed: Seed): ProjectPage {
 const s = (text: string, right = false, half = false): StatementLine => ({ text, right, half });
 const im = (src: StaticImageData, alt: string): Img => ({ src, alt });
 
-// Alt text written from the photographs themselves (2026-12-17); several
-// alts in content.ts describe a different picture than the file they sit on.
+// Alt text written from the photographs themselves (2026-12-17, rechecked
+// 2026-12-26 together with the ALT list in content.ts).
 const dilijan = {
   houseDay: im(ph_1600607688969, "Timber and black-clad house under a tall gum tree, a lawn in front, daylight"),
   houseDusk: im(ph_1600585154340, "The same house at dusk, the glazed living room lit under the tree"),
   cornerDusk: im(ph_1600585154526, "Dark timber-clad corner of the house at dusk, warm light in the windows"),
-  entrance: im(ph_1600566753190, "Entrance court between timber and black-clad walls, a path leading in"),
+  entrance: im(ph_1600566753190, "Timber and glass house front beside a black-clad wall, a woman walking a dog past the door"),
   timberFront: im(ph_1600047509358, "Front of a white house with a timber-clad upper volume, lawn and stepping stones"),
   longPool: im(ph_1600573472592, "Long pool beside the house under a perforated white screen, timber deck beyond"),
   overhang: im(ph_1613490493576, "White house with a deep timber-lined overhang above a pool"),
-  openRoom: im(ph_1600585154084, "Living room with a stone fireplace wall opening fully onto the terrace"),
-  oakWall: im(ph_1600607687939, "Living room with an oak-panelled wall, a white sofa and a round table"),
-  stairRoom: im(ph_1600566753086, "Living room with a timber stair along a wall of tall windows"),
+  openRoom: im(ph_1600585154084, "Living room with a grey tiled fireplace wall, open along one side to a covered terrace"),
+  oakWall: im(ph_1600607687939, "Living room with a timber-panelled wall, a pale grey sofa and a round table"),
+  stairRoom: im(ph_1600566753086, "Living room with blue sofas and an open timber stair beside a wall of tall windows"),
   galleryWall: im(ph_1600210492486, "Living corner with a wall of framed prints, a leather sofa and plants"),
   kitchen: im(ph_1600566752229, "White kitchen with a marble splashback and three oak stools"),
   bath: im(ph_1600566752355, "Dark-tiled bathroom with a freestanding tub under a high window"),
   beams: im(ph_1600210491892, "Bright living room under timber beams, arched windows either side of the fireplace"),
   dining: im(ph_1600607687920, "Dining table by a glass wall, a steel stair rising behind"),
-  water: im(ph_1600596542815, "White villa above a curved pool, terraces on every floor"),
+  water: im(ph_1600596542815, "White three-storey villa with glass balconies above a curved pool"),
 };
 
 const DILIJAN_NB: ProjectPage = {
@@ -655,7 +655,7 @@ const DILIJAN_NB: ProjectPage = {
               title: "Project",
               rows: [
                 ["Type", "Private house"],
-                ["Status", "Completed"],
+                ["Status", "Concept, not built"],
                 ["Area", "310 m²"],
                 ["Altitude", "1,240 m"],
               ],

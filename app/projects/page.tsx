@@ -5,15 +5,15 @@ import { projects } from "@/lib/content";
 import { abs } from "@/lib/site";
 
 export const metadata: Metadata = {
-  title: "Projects — KAR, architecture & interiors",
+  title: "Projects",
   description:
-    "Five places where stone learns to be soft — houses in tuff, timber and light across Armenia, built one at a time.",
+    "Five places where stone learns to be soft — houses in tuff, timber and light across Armenia. A concept site: the projects are made up.",
   alternates: { canonical: "/projects" },
   openGraph: {
     type: "website",
     url: "/projects",
     title: "Projects — KAR",
-    description: "Five houses in Armenian tuff, timber and light.",
+    description: "Five made-up houses in Armenian tuff, timber and light. A concept site by Vardan Sahakyan.",
     images: [{ url: projects[0].img.src, alt: projects[0].alt }],
   },
 };

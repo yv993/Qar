@@ -6,6 +6,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { brand, outro, projects } from "@/lib/content";
 import { revertClipLines, wireClipLines, wireMediaScope } from "@/lib/reveal";
+import ConceptNote from "@/components/ConceptNote";
 
 // Cream closing suite: a two-photo collage the statement overlaps, the staged
 // "BUILD slow." reveal, a black CTA pill, the contact row, and the finale —
@@ -298,6 +299,7 @@ export default function Outro() {
           {brand.word1} {brand.join} {brand.word2} · {brand.tagline}
         </span>
         <span>© {brand.year}</span>
+        <ConceptNote />
       </footer>
     </section>
   );

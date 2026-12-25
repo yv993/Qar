@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { brand, projects } from "@/lib/content";
+import { projects } from "@/lib/content";
 import { abs, site } from "@/lib/site";
 import { projectPages } from "@/lib/projectPages";
 import ProjectView from "@/components/ProjectView";
@@ -26,19 +26,20 @@ export async function generateMetadata({
   if (!project) return {};
   const url = `/projects/${project.slug}`;
   const title = `${project.name} — ${site.name}`;
+  const description = `${project.blurb}. A made-up project on a concept site by Vardan Sahakyan.`;
   return {
     title: project.name, // the layout's template appends the studio name
-    description: project.blurb,
+    description,
     alternates: { canonical: url },
     openGraph: {
       type: "article",
       url,
       title,
-      description: project.blurb,
+      description,
       // the project's own photograph makes a far better card than the brand mark
       images: [{ url: project.img.src, alt: project.alt }],
     },
-    twitter: { card: "summary_large_image", title, description: project.blurb, images: [project.img.src] },
+    twitter: { card: "summary_large_image", title, description, images: [project.img.src] },
   };
 }
 
@@ -57,13 +58,11 @@ export default async function ProjectRoute({ params }: { params: Promise<{ slug:
     "@type": "CreativeWork",
     "@id": abs(`/projects/${project.slug}`),
     name: project.name,
-    description: project.blurb,
+    description: `${project.blurb}. A made-up project, not a built house.`,
     url: abs(`/projects/${project.slug}`),
     image: abs(project.img.src),
-    dateCreated: project.year,
     locationCreated: { "@type": "Place", name: `${project.place}, Armenia` },
-    creator: { "@type": "Organization", name: site.legalName, url: site.url, email: `mailto:${brand.email}` },
-    ...(project.status === "soon" ? { creativeWorkStatus: "Published" } : {}),
+    creator: { "@type": "Person", name: "Vardan Sahakyan" },
   };
 
   return (

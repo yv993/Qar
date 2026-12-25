@@ -8,6 +8,7 @@ import type Lenis from "lenis";
 import { brand, type Project } from "@/lib/content";
 import type { Block, Chapter, Img, ProjectPage } from "@/lib/projectPages";
 import { revertClipLines, wireClipLines, wireMediaScope } from "@/lib/reveal";
+import ConceptNote from "@/components/ConceptNote";
 
 // One project, told as a chaptered story — the reference's project template:
 // header → pinned full-bleed image → statement → two columns → numbered
@@ -512,6 +513,7 @@ export default function ProjectView({
           {brand.word1} {brand.join} {brand.word2} · {brand.tagline}
         </span>
         <a href={`mailto:${brand.email}`}>{brand.email}</a>
+        <ConceptNote />
       </footer>
     </>
   );
@@ -539,7 +541,7 @@ export default function ProjectView({
           <div className="nb-hero__img" data-focus={(page.heroFocus ?? [56, 62]).join(" ")}>
             <Media img={page.hero} sizes="200vw" dir="up" zoom={1.2} priority />
           </div>
-          <p className="nb-hero__cap">{page.heroCaption ?? page.caption}</p>
+          <p className="nb-hero__cap">{page.heroCaption ?? page.caption} (concept)</p>
           <span className="nb-hero__cue" aria-hidden="true">
             (Scroll down)
           </span>
@@ -593,7 +595,7 @@ export default function ProjectView({
                   ~1080 source. The rest of the tween only ever shows less. */}
               <Media img={page.hero} sizes="200vw" dir="up" zoom={1.2} priority />
             </div>
-            <p className="nb-hero__cap">{page.heroCaption ?? page.caption}</p>
+            <p className="nb-hero__cap">{page.heroCaption ?? page.caption} (concept)</p>
             <span className="nb-hero__cue" aria-hidden="true">
               (Scroll down)
             </span>

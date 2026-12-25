@@ -46,10 +46,10 @@ export const site = {
     : Boolean(fromEnv?.startsWith("https://")),
   name: "KAR",
   legalName: "KAR — «Kar is Soft»",
-  title: "KAR — architecture & interiors, Yerevan",
+  title: "KAR — architecture studio, concept site",
   tagline: "Architecture & interiors · Yerevan",
   description:
-    "«Kar is Soft» — an architecture and interior studio in Yerevan building slow houses from Armenian tuff, timber and light.",
+    "«Kar is Soft» — a concept site by Vardan Sahakyan for an architecture studio in Yerevan: slow houses in Armenian tuff, timber and light. The studio and its projects are made up.",
   locale: "en_US",
   lang: "en",
   city: "Yerevan",

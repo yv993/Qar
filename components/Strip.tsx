@@ -924,7 +924,7 @@ export default function Strip() {
         </div>
 
         {/* 6 · IMAGES — 89vw · full image + overlapping framed image */}
-        <div className="k-sp k-sp-images" aria-label="Interior studies">
+        <div className="k-sp k-sp-images" aria-label="Two pictures">
           {/* both change together over 31%→33% (half at 32%). The big one is
               uncovered from the LEFT... */}
           <figure
