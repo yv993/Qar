@@ -1961,6 +1961,14 @@ html:not(.js) .k-procard__frame {
   display: inline-block;
   white-space: pre; /* keep interior spaces */
 }
+/* a keyboard can reach "Enquire" before the scroll has revealed it: show it */
+.k-sp-project .row .hold:has(.k-pill:focus-visible) {
+  overflow: visible;
+}
+.k-sp-project .row .k-pill:focus-visible {
+  transform: none !important;
+  opacity: 1 !important;
+}
 .k-sp-project .row {
   display: flex;
   align-items: center;
@@ -4733,7 +4741,8 @@ html:not(.js) .kv-gal__track {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-.k-cm__field .err {
+.k-cm__field .err,
+.k-cm__consent .err {
   display: block;
   margin-top: 6px;
   font-family: var(--font-body);

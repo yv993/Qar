@@ -301,6 +301,7 @@ export default function Chrome({
           phone: get("phone"),
           email: get("email"),
           message: get("message"),
+          consent: f.get("consent") !== null,
           company: get("company"), // honeypot
           elapsed: Date.now() - openedAt.current,
         }),
@@ -701,12 +702,23 @@ export default function Chrome({
 
               <div className="k-cm__row k-cm__stage">
                 <label className="k-cm__consent">
-                  <input type="checkbox" name="consent" required />
+                  <input
+                    type="checkbox"
+                    name="consent"
+                    required
+                    aria-invalid={!!cmErrors.consent}
+                    aria-describedby={cmErrors.consent ? "k-cm-consent-err" : undefined}
+                  />
                   <span>
                     {contactModal.consent} —{" "}
                     <a href="/privacy" onClick={() => setContact(false)}>
                       privacy
                     </a>
+                    {cmErrors.consent && (
+                      <em className="err" id="k-cm-consent-err">
+                        {cmErrors.consent}
+                      </em>
+                    )}
                   </span>
                 </label>
                 {/* stays enabled until it is actually in flight (playbook rule) */}
