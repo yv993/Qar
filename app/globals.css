@@ -2591,8 +2591,15 @@ html:not(.js) .k-sp-word {
 }
 html:not(.js) .k-sp-note {
   position: static !important;
+  width: auto;
   max-width: 560px;
   margin-top: 14px;
+}
+/* the readout, its button and the section name follow the scroll: without
+   scripts they would only lie on the text */
+html:not(.js) .k-current,
+html:not(.js) .k-prog {
+  display: none;
 }
 html:not(.js) .k-sp-project {
   width: 100vw !important;
@@ -4582,65 +4589,6 @@ html:not(.js) .kv-gal__track {
 }
 .k-stop__digest code {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-}
-
-/* --- route loading: shows only if the wait EARNS it ---------------------- */
-.k-boot {
-  position: fixed;
-  inset: 0;
-  z-index: 250;
-  display: grid;
-  place-content: center;
-  gap: 20px;
-  justify-items: center;
-  background: var(--paper);
-  /* 220ms of nothing: a fast navigation never flashes this at all */
-  opacity: 0;
-  animation: k-boot-in 240ms var(--ease) 220ms forwards;
-}
-.k-boot__mark {
-  font-family: var(--font-body);
-  font-weight: 400;
-  font-size: 15px;
-  letter-spacing: 0.5em;
-  text-indent: 0.5em;
-}
-.k-boot__bar {
-  display: block;
-  width: clamp(120px, 18vw, 220px);
-  height: 1px;
-  background: rgba(18, 17, 16, 0.16);
-  overflow: hidden;
-}
-.k-boot__bar i {
-  display: block;
-  width: 40%;
-  height: 100%;
-  background: var(--ink);
-  animation: k-boot-sweep 1.1s ease-in-out infinite;
-}
-@keyframes k-boot-in {
-  to {
-    opacity: 1;
-  }
-}
-@keyframes k-boot-sweep {
-  0% {
-    transform: translateX(-100%);
-  }
-  100% {
-    transform: translateX(350%);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .k-boot {
-    animation: none;
-    opacity: 1;
-  }
-  .k-boot__bar i {
-    animation: none;
-    width: 100%;
-  }
 }
 
 /* --- legal pages -------------------------------------------------------- */

@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Instrument_Serif, Poppins, Playfair_Display } from "next/font/google";
 import "./globals.css";
+import ScriptsOn from "@/components/ScriptsOn";
 import SmoothScroll from "@/components/SmoothScroll";
 import ScrollRail from "@/components/ScrollRail";
 import { abs, site } from "@/lib/site";
@@ -87,7 +88,10 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   // Adds .js before first paint so motion-only styles (intro overlay, dimmed
   // manifesto lines) never apply for no-JS visitors — content stays visible.
-  const jsFlag = `document.documentElement.classList.add('js');`;
+  // It is taken off again when one of our script files fails, or when React has
+  // not started 3 s after the page loaded (this line waits for the stylesheet,
+  // so a file can fail before the listener is there). ScriptsOn ends the watch.
+  const jsFlag = "(function(d){function off(){d.hasAttribute('data-on')||d.classList.remove('js')}d.classList.add('js');addEventListener('error',function(e){var t=e.target;/\\/_next\\//.test((t&&t.tagName==='SCRIPT'?t.src:e.filename)||'')&&off()},true);addEventListener('load',function(){setTimeout(off,3000)})})(document.documentElement);";
 
   // A WebSite by a person, NOT a ProfessionalService: there is no such studio,
   // and structured data that says otherwise is a false claim to a search engine.
@@ -136,6 +140,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <a href="#main" className="k-skip">
           Skip to content
         </a>
+        <ScriptsOn />
         <SmoothScroll />
         <main id="main">{children}</main>
         {/* every page gets the where-am-I rail + back-to-top */}
