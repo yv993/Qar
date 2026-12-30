@@ -30,3 +30,6 @@ yarn-error.log*
 
 # vercel
 .vercel
+
+# made by scripts/pictures.mjs before every build
+/public/pics

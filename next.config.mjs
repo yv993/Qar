@@ -1,15 +1,43 @@
+import { deviceSizes, imageSizes } from "./scripts/picture-widths.mjs";
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   // Photography is self-hosted (assets/photos, static imports) — no remote
-  // image hosts. If a remote source ever returns, it must be declared here.
+  // image hosts. Every size is made before the build by scripts/pictures.mjs and
+  // served as a plain file: Vercel's own conversion stops at 5,000 a month on
+  // the free plan, then answers 402 and the picture is missing.
   images: {
-    formats: ["image/avif", "image/webp"],
-    // the defaults, plus the width of the client's La Solana masters (2752):
-    // the nb hero serves at 100vw and OPENS zoomed into a detail of the
-    // render, so it needs every pixel the master has. Without this entry the
-    // largest candidate under 3840 is 2048, and a 1440×1.375 screen would be
-    // handed a 2048 source to stretch across ~4000 device pixels.
-    deviceSizes: [640, 750, 828, 1080, 1200, 1920, 2048, 2752, 3840],
+    loader: "custom",
+    loaderFile: "./lib/pictureLoader.ts",
+    deviceSizes,
+    imageSizes,
+  },
+  async rewrites() {
+    return {
+      // same address, lighter file, for every browser that can read AVIF
+      beforeFiles: [
+        {
+          source: "/pics/:name.webp",
+          has: [{ type: "header", key: "accept", value: ".*image/avif.*" }],
+          destination: "/pics/:name.avif",
+        },
+      ],
+      afterFiles: [],
+      fallback: [],
+    };
+  },
+  async headers() {
+    return [
+      {
+        // ready-made sizes; the address carries the picture's own hash
+        source: "/pics/:path*",
+        headers: [
+          // one address, two formats: caches must keep them apart
+          { key: "Vary", value: "Accept" },
+          { key: "Cache-Control", value: "public, max-age=31536000, immutable" },
+        ],
+      },
+    ];
   },
 };
 
